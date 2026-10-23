@@ -1,14 +1,14 @@
 # Final Project
 
 **Team Number:**
-
+T24
 **Team Name:**
-
+GripGuru
 | Team Member Name | Email Address       |
 |------------------|---------------------|
-| [Name 1]         | [Email 1]           |
-| [Name 2]         | [Email 2]           |
-| [Name 3]         | [Email 3]           |
+| Joseph Busch     | jbusch31@engineering.upenn.edu           |
+| Jeshnu Ganesh Raj         | jeshnusk@engineering.upenn.edu           |
+| Kelu Liu        | kliu8@engineering.upenn.edu           |
 
 **GitHub Repository URL:**
 
@@ -17,9 +17,9 @@
 ## Final Project Proposal
 
 ### 1. Abstract
-
+We aim to create a grip strength sensor that will use feedback to induce the user to grip the device with a predetermined force, and read the EMG data that their forearm muscles produce while working to hold that force. This device will provide physical therapists with an EMG to Force ratio that they can use to track the progression of their patients with wrist injuries.
 ### 2. Motivation
-
+Grip strength is an important factor in the rehabilitation of injuries such as carpal tunnel syndrome, tennis elbow and arthritis. As patients progress they aim to strengthen their grip strength and track this progress with a hand dynamometer that records the force of a user's grip. With current technology, therapists can track the change in patient’s grip strength, but have no way of tracking if these changes are caused by an increase in muscle strength, or other factors such as pain or fatigue. Our project will include EMG muscle activity sensing of the muscles recruited by grip so that therapists can better understand their patient’s progress. 
 ### 3. System Block Diagram
 
 ### 4. Design Sketches
