@@ -4,22 +4,27 @@
 T24
 **Team Name:**
 GripGuru
-| Team Member Name | Email Address       |
-|------------------|---------------------|
-| Joseph Busch     | jbusch31@engineering.upenn.edu           |
-| Jeshnu Ganesh Raj         | jeshnusk@engineering.upenn.edu           |
-| Kelu Liu        | kliu8@engineering.upenn.edu           |
 
-**GitHub Repository URL:**
+| Team Member Name  | Email Address                  |
+| ----------------- | ------------------------------ |
+| Joseph Busch      | jbusch31@engineering.upenn.edu |
+| Jeshnu Ganesh Raj | jeshnusk@engineering.upenn.edu |
+| Kelu Liu          | kliu8@engineering.upenn.edu    |
+
+**GitHub Repository URL:** 
 
 **GitHub Pages Website URL:** [for final submission]*
 
 ## Final Project Proposal
 
 ### 1. Abstract
+
 We aim to create a grip strength sensor that will use feedback to induce the user to grip the device with a predetermined force, and read the EMG data that their forearm muscles produce while working to hold that force. This device will provide physical therapists with an EMG to Force ratio that they can use to track the progression of their patients with wrist injuries.
+
 ### 2. Motivation
-Grip strength is an important factor in the rehabilitation of injuries such as carpal tunnel syndrome, tennis elbow and arthritis. As patients progress they aim to strengthen their grip strength and track this progress with a hand dynamometer that records the force of a user's grip. With current technology, therapists can track the change in patient’s grip strength, but have no way of tracking if these changes are caused by an increase in muscle strength, or other factors such as pain or fatigue. Our project will include EMG muscle activity sensing of the muscles recruited by grip so that therapists can better understand their patient’s progress. 
+
+Grip strength is an important factor in the rehabilitation of injuries such as carpal tunnel syndrome, tennis elbow and arthritis. As patients progress they aim to strengthen their grip strength and track this progress with a hand dynamometer that records the force of a user's grip. With current technology, therapists can track the change in patient’s grip strength, but have no way of tracking if these changes are caused by an increase in muscle strength, or other factors such as pain or fatigue. Our project will include EMG muscle activity sensing of the muscles recruited by grip so that therapists can better understand their patient’s progress.
+
 ### 3. System Block Diagram
 
 ### 4. Design Sketches
@@ -28,7 +33,6 @@ Grip strength is an important factor in the rehabilitation of injuries such as c
 
 **5.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
 
 **5.2 Functionality**
 
@@ -56,18 +60,18 @@ Here, you will define any special terms, acronyms, or abbreviations you plan to 
 
 ### 7. Bill of Materials (BOM)
 
+[https://docs.google.com/spreadsheets/d/12RS9plEs6BKs7iPkTYtCwTbkQjxV0Q7cRTIJeO8bpvc/edit?usp=sharing](https://docs.google.com/spreadsheets/d/12RS9plEs6BKs7iPkTYtCwTbkQjxV0Q7cRTIJeO8bpvc/edit?usp=sharing)
 
 ### 8. Final Demo Goals
 
-
 ### 9. Sprint Planning
 
-| Milestone  | Functionality Achieved | Distribution of Work |
-| ---------- | ---------------------- | -------------------- |
-| Sprint #1  |                        |                      |
-| Sprint #2  |                        |                      |
-| MVP Demo   |                        |                      |
-| Final Demo |                        |                      |
+| Milestone  | Functionality Achieved                                      | Distribution of Work |
+| ---------- | ----------------------------------------------------------- | -------------------- |
+| Sprint #1  | Force sensing and feedback                                  |                      |
+| Sprint #2  | EMG sensing and data output                                 |                      |
+| MVP Demo   | Combine force and EMG sensing for basic device functinality |                      |
+| Final Demo | Polish EMG data output and device package                   |                      |
 
 **This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
 
@@ -115,6 +119,4 @@ If you’ve never made a GitHub pages website before, you can follow this webpag
 
 ### 4. Conclusion
 
-
 ## References
-
