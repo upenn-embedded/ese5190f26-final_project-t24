@@ -11,7 +11,7 @@ GripGuru
 | Jeshnu Ganesh Raj | jeshnusk@engineering.upenn.edu |
 | Kelu Liu          | kliu8@engineering.upenn.edu    |
 
-**GitHub Repository URL:** 
+**GitHub Repository URL: [github.com/upenn-embedded/ese5190f26-final_project-t24](https://github.com/upenn-embedded/ese5190f26-final_project-t24)**
 
 **GitHub Pages Website URL:** [for final submission]*
 
@@ -27,36 +27,46 @@ Grip strength is an important factor in the rehabilitation of injuries such as c
 
 ### 3. System Block Diagram
 
+![1792962176050](image/README/1792962176050.png)
+
 ### 4. Design Sketches
+
+![1792963216989](image/README/1792963216989.png)
 
 ### 5. Software Requirements Specification (SRS)
 
 **5.1 Definitions, Abbreviations**
 
+EMG: Electromyography
 
 **5.2 Functionality**
 
-| ID     | Description                                                                                                                                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds                                                                                                                 |
-| SRS-02 | The distance sensor shall operate and report values at least every .5 seconds.                                                                                                                                           |
-| SRS-03 | Upon non-nominal distance detected (i.e., the trap mechanism has changed at least 10 cm from the nominal range), the system shall be able to detect the change and alert the user in a timely manner (within 5 seconds). |
-| SRS-04 | Upon a request from the user, the system shall get an image from the internal camera and upload the image to the user system within 10s.                                                                                 |
+| ID     | Description                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------- |
+| SRS-01 | The EMG sensor’s outputs will be measured every 1ms via the board’s ADC                               |
+| SRS-02 | The 14 bit I2C input from the force sensor is polled every 1ms to check if it is within range.          |
+| SRS-03 | Interrupt for push button to switch between different desired grip strength levels as required by user. |
+| SRS-04 | Interface with LCD screen to provide data to the user.                                                  |
+| SRS-05 | Interface with ESP32 WiFi module to send data to external data logger.                                  |
 
 ### 6. Hardware Requirements Specification (HRS)
 
 **6.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
+EMG: Electromyography
 
 **6.2 Functionality**
 
-| ID     | Description                                                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. |
-| HRS-02 | A noisemaker shall be inside the trap with a strength of at least 55 dB.                                                           |
-| HRS-03 | An electronic motor shall be used to reset the trap remotely and have a torque of 40 Nm in order to reset the trap mechanism.      |
-| HRS-04 | A camera sensor shall be used to capture images of the trap interior. The resolution shall be at least 480p.                       |
+| ID     | Description                                                                                                                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HRS-01 | The grip-force sensor shall use a force sensor capable of measuring forces from 0 to at least 100 N.                                                                                                              |
+| HRS-02 | The EMG sensing circuit shall provide a conditioned analog output within the microcontroller's 0-5 V ADC input range and produce a measurable signal change of at least 50 mV between muscle rest and contraction. |
+| HRS-03 | The force-sensing circuit shall use an I2C interface, capable of providing at least 10 samples per second.                                                                                                         |
+| HRS-04 | The device shall include an LED feedback array with at least three independently controllable LEDs to indicate different grip-force levels.                                                                        |
+| HRS-05 | The device shall include an SPI-connected display with a resolution of at least 128 x 64 pixels to support visualization of EMG and grip-force data.                                                               |
+| HRS-06 | The device shall be powered by a 9V battery through a voltage regulator capable of maintaining a 5.0 V +/-5% output under a 50-200 mA load at a 9.0 V supply input.                                                |
+| HRS-07 | The grip assembly shall withstand at least 20 repeated applications of 100 N of grip force without structural damage or loss of electrical connections.                                                            |
+| HRS-08 | The device shall provide a physical input interface for target-force selection, such as on-device buttons, a rotary encoder, or an electrically isolated external control connection.                              |
 
 ### 7. Bill of Materials (BOM)
 
@@ -64,14 +74,17 @@ Here, you will define any special terms, acronyms, or abbreviations you plan to 
 
 ### 8. Final Demo Goals
 
+1. The live demo will demonstrate how users set a target grip force, receive real-time feedback, maintain the target force for five seconds, and receive an indication when the target is reached.
+2. Live EMG and calibrated grip force will be shown on the device display. If an electrically isolated output path is available, a laptop can project a live plot; otherwise the team will present the device display or previously recorded data.
+
 ### 9. Sprint Planning
 
-| Milestone  | Functionality Achieved                                      | Distribution of Work |
-| ---------- | ----------------------------------------------------------- | -------------------- |
-| Sprint #1  | Force sensing and feedback                                  |                      |
-| Sprint #2  | EMG sensing and data output                                 |                      |
-| MVP Demo   | Combine force and EMG sensing for basic device functinality |                      |
-| Final Demo | Polish EMG data output and device package                   |                      |
+| Milestone  | Functionality Achieved                                                                   | Distribution of Work                            |
+| ---------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Sprint #1  | Force sensing and feedback                                                               | Joseph: <br />Jeshnu: <br />Kelu:            |
+| Sprint #2  | EMG sensing and data output                                                              | Joseph:<br />Jeshnu:<br />Kelu:                 |
+| MVP Demo   | Combine force and EMG sensing for basic device functinality with independent power setup | Work together to combine device functionalities |
+| Final Demo | Polish EMG data output and device package                                                | Joseph: <br />Jeshnu: <br />Kelu:            |
 
 **This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
 
