@@ -79,12 +79,12 @@ EMG: Electromyography
 
 ### 9. Sprint Planning
 
-| Milestone  | Functionality Achieved                                                                   | Distribution of Work                            |
-| ---------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Sprint #1  | Force sensing and feedback                                                               | Joseph: <br />Jeshnu: <br />Kelu:            |
-| Sprint #2  | EMG sensing and data output                                                              | Joseph:<br />Jeshnu:<br />Kelu:                 |
-| MVP Demo   | Combine force and EMG sensing for basic device functinality with independent power setup | Work together to combine device functionalities |
-| Final Demo | Polish EMG data output and device package                                                | Joseph: <br />Jeshnu: <br />Kelu:            |
+| Milestone  | Functionality Achieved                                                                   | Distribution of Work                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Sprint #1  | Force sensing and feedback                                                               | Joseph: Force set functionality and screen display<br />Jeshnu: Force sensor calibration<br />Kelu: User feedback |
+| Sprint #2  | EMG sensing and data output                                                              | Joseph: EMG output and Blynk data logging <br />Jeshnu: Power supply and other outputs<br />Kelu: EMG sensing    |
+| MVP Demo   | Combine force and EMG sensing for basic device functinality with independent power setup | Work together to combine device functionalities                                                                    |
+| Final Demo | Polish EMG data output and device package                                                | Work together to combine device functionalities                                                                    |
 
 **This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
 
