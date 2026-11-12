@@ -15,42 +15,19 @@
 #include "lib/ST7735.h"
 #include "lib/LCD_GFX.h"
 
-
-#define PADDLE_W 4
-#define PADDLE_H 48
 #define SCREEN_W 159
 #define SCREEN_H 127
-#define BALL_R 8
-#define LIGHT_PIN_MUX   0x01    // ADC1 (PC1)
-#define DARK_BELOW      650     // go dark when reading falls below this
-#define LIGHT_ABOVE     800     // go light when reading rises above this (gap = hysteresis)
+
+#define MAX_FORCE 1000
+#define FORCE_RATE 100
 
 uint16_t colorFG = BLACK;
 uint16_t colorBG = CYAN;
-uint8_t  darkMode = 0;
 
-int playerX = 4;
-int playerY = 64;
+volatile uint8_t UpFlag = 0;
+volatile uint8_t DownFlag = 0;
 
-int computerX = SCREEN_W - 4;
-int computerY = 64;
-
-int ballX = 80;
-int ballY = 64;
-int ballRateX = 2;
-int ballRateY = 8;
-
-uint8_t playerScore = 0;
-uint8_t computerScore = 0;
-uint8_t playerRound = 0;
-uint8_t computerRound = 0;
-
-volatile int UpFlag = 0;
-volatile int DownFlag = 0;
-
-volatile uint8_t pauseFlag = 0;
-uint8_t paused = 0;
-
+uint8_t set_force = 0;
 
 
 void ADC_init() {
@@ -92,31 +69,64 @@ void ADC_init() {
     ADCSRA |= (1 << ADSC);
 }
 
-
-
-void apply_theme()
+void buttons_init()
 {
-    if (darkMode) { colorBG = BLACK; colorFG = GREEN; }
-    else          { colorBG = CYAN;  colorFG = BLACK; }
+    DDRC &= ~(1 << DDC5);	 // Set PC5 as input (Active LOW switch)
+    PORTC |= (1 << PORTC5); 
+    
+    DDRB &= ~(1 << DDB4);	 // Set PB4 as input (Active LOW switch)
+    PORTB |= (1 << PORTB4);    
+    
+    PCICR |= (1 << PCIE0);	 // Enable Pin Change Interrupt for PCINT0-7
+    PCMSK0 |= (1 << PCINT4); // Enable Pin Change Interrupt for PB4
+    
+    PCICR |= (1 << PCIE1);	 // Enable Pin Change Interrupt for PCINT8-14
+    PCMSK1 |= (1 << PCINT13); // Enable Pin Change Interrupt for PC5
 
-    LCD_setScreen(colorBG);
-    paddle_init();                           // draws both paddles in colorFG
-    LCD_drawCircle(ballX, ballY, BALL_R, colorFG);
-    score_flash();                           // or whatever redraws your scoreboard
+    sei();
 }
 
-void update_theme(uint8_t force)
+void screen_init()
 {
-    uint16_t light = read_light();
-    uint8_t newMode = darkMode;
+    LCD_setScreen(colorFG);
+    LCD_drawString(2, SCREEN_H - 10, "- Force", colorFG, colorBG);
+    LCD_drawString(SCREEN_W - 72, SCREEN_H - 10, "+ Force", colorFG, colorBG);
+    LCD_drawString(90, (SCREEN_H + 1) / 2, "Welcome to GripGuru", colorFG, colorBG);
+    _delay_ms(2000);
+    LCD_drawString(90, (SCREEN_H + 1) / 2, "Welcome to GripGuru", colorBG, colorBG);
+    LCD_drawString(90, (SCREEN_H + 1) / 2, "Squeeze until the light is green", colorFG, colorBG);
+    _delay_ms(2000);
+    LCD_drawString(90, (SCREEN_H + 1) / 2, "Squeeze until the light is green", colorBG, colorBG);
 
-    if (light < DARK_BELOW)       newMode = 1;
-    else if (light > LIGHT_ABOVE) newMode = 0;
+}
 
-    if (force || newMode != darkMode) {
-        darkMode = newMode;
-        apply_theme();
+void display_force()
+{
+    char buf[16];
+
+    sprintf(buf, "Desired Squeeze Force: %d", set_force)
+    LCD_drawString((SCREEN_W + 1) / 2, 10, buf, colorFG, colorBG)
+}
+
+void force_set()
+{
+    if (UpFlag == 1){
+        _delay_ms(30);
+        UpFlag = 0;
+        if (!(PINB & (1 << PINB4))) {
+            if (set_force < MAX_FORCE)  set_force += FORCE_RATE;
+            display_force();
+        }
     }
+    else if (DownFlag){
+        _delay_ms(30);
+        DownFlag = 0;
+        if (!(PINC & (1 << PINC5))) {
+            if (set_force > 0) set_force -= FORCE_RATE;
+            display_force();
+        }
+    }
+
 }
 
 
@@ -141,31 +151,19 @@ ISR(PCINT2_vect)
 
 void Initialize()
 {
-    PORTD |= (1 << PORTD3);
-    DDRD  |= (1 << DDD3);
 	lcd_init();
     ADC_init();
-    pins_init();
-    motor_init();
-    update_theme(1);
+    buttons_init();
 
+    screen_init();
 }
 
 int main(void)
 {
 	Initialize();
-		
-    uint16_t themeTick = 0;
 
     while (1)
     {
-        pause_check();
-        if (!paused) {
-            ball();
-            player_Move(ADC);
-            computer_Move();
-            win();
-            if (++themeTick >= 50) { themeTick = 0; update_theme(0); }
-        }
+        display_force;
     }
 }

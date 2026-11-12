@@ -25,26 +25,11 @@
 #define YELLOW    0xFFE0
 
 uint16_t rgb565(uint8_t red, uint8_t green, uint8_t blue);
-uint16_t read_light(void);
 void ADC_init(void);
-void paddle_init(void);
-void ball_init(void);
-void pins_init(void);
-void motor_init(void);
-void player_light(void);
-void computer_light(void);
-void motor(void);
-void buzz(void);
-void ball(void);
-void win(void);
-void score_init(void);
-void score_flash(void);
-void computer_up(void);
-void computer_down(void);
-void computer_Move(void);
-void pause_check(void);
-void update_theme(uint8_t force);
-void update_theme(uint8_t force);
+void screen_init(void);
+void buttons_init(void);
+void display_force(void);
+void force_set(void);
 void LCD_drawDot(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color);
 void LCD_drawPixel(uint8_t x, uint8_t y, uint16_t color);
 void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uint16_t bColor);
