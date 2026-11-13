@@ -161,9 +161,18 @@ void Initialize()
 int main(void)
 {
 	Initialize();
-
+    uint16_t EMG_input = ADC;
+    uint32_t ms_counter = millis();
     while (1)
-    {
-        display_force;
+    {   
+        
+        EMG_input = ADC;
+        // filter_data(EMG_input);
+
+        //Updates happen every 50 ms
+        if(millis()-ms_counter >= 50){ 
+        display_force();
+        ms_counter = millis();
+        }
     }
 }
