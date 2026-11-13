@@ -45,9 +45,10 @@ EMG: Electromyography
 | ------ | ------------------------------------------------------------------------------------------------------- |
 | SRS-01 | The EMG sensor’s outputs will be measured every 1ms via the board’s ADC                               |
 | SRS-02 | The 14 bit I2C input from the force sensor is polled every 1ms to check if it is within range.          |
-| SRS-03 | Interrupt for push button to switch between different desired grip strength levels as required by user. |
-| SRS-04 | Interface with LCD screen to provide data to the user.                                                  |
-| SRS-05 | Interface with ESP32 WiFi module to send data to external data logger.                                  |
+| SRS-03 | Interrupt for push button to switch between different desired grip strength levels (3-5 levels) as required by user. |
+| SRS-04 | Interface with LCD screen to provide data about level user is on and directions. This is in addition to the Force and EMG data to be displayed. Data provided updates every 50ms                                                |
+| SRS-05 | Interface with ESP32 WiFi module to send EMG and Force sensor data to external data logger for every 50ms.                                  |
+| SRS-06 | Process EMG and force sensor readings using a filtering or averaging techniques to reduce noise and fluctuations.                        |
 
 ### 6. Hardware Requirements Specification (HRS)
 
