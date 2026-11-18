@@ -15,6 +15,8 @@
 #include <WiFiClient.h>
 #include <BlynkSimpleEsp32.h>
 
+#define STATUS_PIN 18
+
 // You should get Auth Token in the Blynk App.
 // Go to the Project Settings (nut icon).
 char auth[] = BLYNK_AUTH_TOKEN;
@@ -26,12 +28,21 @@ void myTimer()
   Blynk.virtualWrite(V5, incomingByte);
 }
 
+void sendStatus()
+{
+  bool ok = (WiFi.status() == WL_CONNECTED) && Blynk.connected();
+  if (ok == 1) digitalWrite(STATUS_PIN, LOW);
+  else if (ok == 0) digitalWrite(STATUS_PIN, HIGH);
+}
+
 
 void setup() {
 
+  pinMode(STATUS_PIN, OUTPUT)
+  digitalWrite(STATUS_PIN, HIGH)
   Blynk.begin(BLYNK_AUTH_TOKEN, MY_SSID, MY_PASSWORD);
 
-  Serial.begin(9600);
+  Serial.begin(9600, SERIAL_8N2, 38, 39);
 
   timer.setInterval(1000L, myTimer);
 
