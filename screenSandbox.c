@@ -167,6 +167,7 @@ int main(void)
     {   
         
         EMG_input = ADC;
+        //moving average or RMS or with 3 value median rejecting spikes
         // filter_data(EMG_input);
 
         //Updates happen every 50 ms
