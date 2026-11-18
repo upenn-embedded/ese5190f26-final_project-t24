@@ -114,17 +114,17 @@ void buttons_init(void)
 /* Active-low buttons: PB4 increases, PC5 decreases the target. */
 void buttons_init(void)
 {
-    DDRB &= (uint8_t)~(1U << DDB4);
-    PORTB |= (1U << PORTB4);
+    //DDRB &= (uint8_t)~(1U << DDB4);
+    //PORTB |= (1U << PORTB4);
 
-    DDRC &= (uint8_t)~(1U << DDC5);
-    PORTC |= (1U << PORTC5);
+    //DDRC &= (uint8_t)~(1U << DDC5);
+    //PORTC |= (1U << PORTC5);
 
-    PCICR |= (1U << PCIE0) | (1U << PCIE1);
-    PCMSK0 |= (1U << PCINT4);
-    PCMSK1 |= (1U << PCINT13);
+    //PCICR |= (1U << PCIE0) | (1U << PCIE1);
+    //PCMSK0 |= (1U << PCINT4);
+    //PCMSK1 |= (1U << PCINT13);
 
-    sei();  /* Enable Timer1/ADC and button interrupts. */
+    //sei();  /* Enable Timer1/ADC and button interrupts. */
     DDRC &= ~(1 << DDC5);	 // Set PC5 as input (Active LOW switch)
     PORTC |= (1 << PORTC5); 
     
@@ -149,7 +149,6 @@ void buttons_init(void)
     sei();
 }
 
-void screen_init(void)
 void screen_init(void)
 {
     /* Explicitly clear the full screen to avoid old-message artifacts. */
@@ -184,8 +183,6 @@ void clear_force(void)
     LCD_drawString(2, SCREEN_H - 50, buf, colorBG, colorBG);
 }
 
-
-void force_set(void)
 void force_set(void)
 {
     /* Do not redraw the same string on every iteration. */
@@ -338,24 +335,6 @@ ISR(TIMER2_COMPA_vect)
 ISR(PCINT2_vect){
     if (!(PIND & (1 << PIND7))) {   // PD7 pressed
         
-    }
-}
-
-ISR(TIMER2_COMPA_vect)
-{
-    if (buzzer_ticks_remaining > 0) {
-#if PASSIVE_BUZZER
-        /* Writing 1 to PIND5 toggles PORTD5 on this AVR. */
-        PIND = (1 << BUZZER_PIN);
-#else
-        PORTD |= (1 << BUZZER_PIN);
-#endif
-        buzzer_ticks_remaining--;
-    }
-
-    if (buzzer_ticks_remaining == 0) {
-        TIMSK2 &= ~(1 << OCIE2A);
-        PORTD &= ~(1 << BUZZER_PIN);
     }
 }
 
