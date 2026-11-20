@@ -3,8 +3,8 @@
 #define TWI0_H_
 
 #define F_SCL 100000UL
-#define F_CPU 8000000UL
-#define TWBR_VALUE (((F_CPU / F_SCL) - 8) / (2 * 4))
+#define F_CPU 16000000UL
+#define TWBR_VALUE (((F_CPU / F_SCL) - 16) / (2 * 4))
 
 #include <avr/io.h>
 #include <util/delay.h>
