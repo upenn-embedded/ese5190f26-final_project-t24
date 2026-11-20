@@ -47,7 +47,7 @@ EMG: Electromyography
 | SRS-02 | The 14 bit I2C input from the force sensor is polled every 1ms to check if it is within range.                                                                                   |
 | SRS-03 | Interrupt for push button to switch between different desired grip strength levels (3-5 levels) as required by user.                                                             |
 | SRS-04 | Interface with LCD screen to provide data about level user is on and directions. This is in addition to the Force and EMG data to be displayed. Data provided updates every 50ms |
-| SRS-05 | Interface with ESP32 WiFi module to send EMG and Force sensor data to external data logger for every 50ms.                                                                       |
+| SRS-05 | Interface with ESP32 WiFi module to send EMG and Force sensor data to external data logger for every 100ms.                                                                      |
 | SRS-06 | Process EMG and force sensor readings using a filtering or averaging techniques to reduce noise and fluctuations.                                                                |
 
 ### 6. Hardware Requirements Specification (HRS)
@@ -65,7 +65,7 @@ EMG: Electromyography
 | HRS-03 | The force-sensing circuit shall use an I2C interface, capable of providing at least 10 samples per second.                                                                                                         |
 | HRS-04 | The device shall include an LED feedback array with at least three independently controllable LEDs to indicate different grip-force levels.                                                                        |
 | HRS-05 | The device shall include an SPI-connected display with a resolution of at least 128 x 64 pixels to support visualization of EMG and grip-force data.                                                               |
-| HRS-06 | The device shall be powered by a 9V battery through a voltage regulator capable of maintaining a 5.0 V +/-5% output under a 50-200 mA load at a 9.0 V supply input.                                                |
+| HRS-06 | The device shall be powered by a battery through a voltage regulator capable of maintaining a 5.0 V +/-5% output under a 50-200 mA load.                                                                          |
 | HRS-07 | The grip assembly shall withstand at least 20 repeated applications of 100 N of grip force without structural damage or loss of electrical connections.                                                            |
 | HRS-08 | The device shall provide a physical input interface for target-force selection, such as on-device buttons, a rotary encoder, or an electrically isolated external control connection.                              |
 
@@ -107,9 +107,15 @@ Next week, we will focus on setting up our EMG sensor and wireless data output t
 
 ### Last week's progress
 
+This week, we finished the Blynk wireless setup, got the force and EMG sensors working and setup the feedback mechanism: HRS-01- Force Sensor, HRS-02- EMG sensor, HRS-03- I2C, HRS-04- feedback, SRS-01- EMG/ADC, SRS-02- I2C/Force, SRS-5- Blynk, SRS-06- filtering.
+
 ### Current state of project
 
+We are in a good place regarding our requirements, and have hit most of them on the timeline. From our requirements we are only missing HRS-06 and HRS-07, which we are working on. 
+
 ### Next week's plan
+
+For our MVP demo, we will improve our force sensing values for better operation, finish our power setup, 3D print our prototype gripper and fix any bugs. 
 
 ## MVP Demo
 
