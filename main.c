@@ -51,6 +51,30 @@ void buttons_init(void)
     sei();
 }
 
+void UART_init(void)
+{
+    UBRR0H = 0;
+    UBRR0L = 103;  // 9600 baud at 16 MHz
+
+    UCSR0A = 0;
+    UCSR0B = (1 << TXEN0);
+    UCSR0C = (1 << UCSZ01) | (1 << UCSZ00) | (1 << USBS0);
+}
+
+void UART_send(char c)
+{
+    while (!(UCSR0A & (1 << UDRE0)));
+    UDR0 = c;
+}
+
+void UART_print(const char *str)
+{
+    while (*str)
+    {
+        UART_send(*str++);
+    }
+}
+
 void screen_init(void)
 {
     LCD_setScreen(colorBG);
@@ -98,6 +122,14 @@ void force_set(void)
     }
 }
 
+void EMG_send(uint16_t value)
+{
+    char buf[8];
+
+    snprintf(buf, sizeof(buf), "%u\n", (unsigned)value);
+    UART_print(buf);
+}
+
 ISR(PCINT0_vect)
 {
     if (!(PINB & (1U << PINB4)))
@@ -118,6 +150,7 @@ void Initialize(void)
     buttons_init();   /* Enables global interrupts */
     screen_init();
     display_force();
+    UART_init();
 }
 
 #if RUN_FEEDBACK_SELF_TEST
@@ -173,6 +206,8 @@ int main(void)
                     emg_text,
                     colorFG, colorBG
                 );
+
+                EMG_send(emg_avg);
             }
         }
     }
