@@ -93,29 +93,58 @@ EMG: Electromyography
 
 ### Last week's progress
 
-We've set up the LCD screen and force set functionality (SRS-03, SRS-04, HRS-05 and HRS-08). We are still working on getting the Force Sensor's I2C protocol setup at the time of checkoff, which once complete will give us necessary data to test HRS-01, HRS-03, HRS-04, and SRS-02. 
+We've set up the LCD screen and force set functionality (SRS-03, SRS-04, HRS-05 and HRS-08). We are still working on getting the Force Sensor's I2C protocol setup at the time of checkoff, which once complete will give us necessary data to test HRS-01, HRS-03, HRS-04, and SRS-02.
 
 ### Current state of project
 
-Once we get past the Force Sensor bottleneck, we will be on track with our planned progress. 
+Once we get past the Force Sensor bottleneck, we will be on track with our planned progress.
 
 ### Next week's plan
 
-Next week, we will focus on setting up our EMG sensor and wireless data output though the ESP-32, along with our power setup. Joey will focus on the wireless data output, Kelu will focus on setting up the EMG sensor and Jeshnu will focus on power. 
+Next week, we will focus on setting up our EMG sensor and wireless data output though the ESP-32, along with our power setup. Joey will focus on the wireless data output, Kelu will focus on setting up the EMG sensor and Jeshnu will focus on power.
 
 ## Sprint Review #2
 
 ### Last week's progress
 
-This week, we finished the Blynk wireless setup, got the force and EMG sensors working and setup the feedback mechanism: HRS-01- Force Sensor, HRS-02- EMG sensor, HRS-03- I2C, HRS-04- feedback, SRS-01- EMG/ADC, SRS-02- I2C/Force, SRS-5- Blynk, SRS-06- filtering.
+This week, we finished the Blynk wireless setup, got the force and EMG sensors working and setup the feedback mechanism: HRS-01- Force Sensor, HRS-02- EMG sensor, HRS-03- I2C, HRS-04- feedback, SRS-01- EMG/ADC, SRS-02- I2C/Force, SRS-5- Blynk, SRS-06- filtering. We also changed HRS-06 from using a 9V battery to using any battery that achieves our power needs, since we are now using a LiPo, and changed SRS-05 from sending data from every 50ms to every 100ms since 100ms is the max data speed that blynk will support.
+
+Code verification for SRS-01:
+
+![1795200407442](image/README/1795200407442.png)
+
+Code Verification for SRS-05:
+
+![1795200425226](image/README/1795200425226.png)
+
+Logic Verification for HRS-03 and SRS-02:
+
+![alt text](image/README/Forcei2cdata.png)
+
+Photo Verification for HRS-04 (LED color vs force value):
+
+![1795201340152](image/README/1795201340152.jpg)![1795201360651](image/README/1795201360651.jpg)![1795201380650](image/README/1795201380650.jpg)
+
+Photo Verification for HRS-01 (Sensor can handle >100 N):
+
+![1795201429806](image/README/1795201429806.jpg)
+
+Code snippet for SRS-06:
+
+![1795201567327](image/README/1795201567327.png)
+
+Photo Verification for HRS-02 (164 closed fist vs 28 open fist):
+
+![1795201876924](image/README/1795201876924.jpg)
+![1795201886077](image/README/1795201886077.jpg)
 
 ### Current state of project
 
-We are in a good place regarding our requirements, and have hit most of them on the timeline. From our requirements we are only missing HRS-06 and HRS-07, which we are working on. 
+We are in a good place regarding our requirements, and have hit most of them on the timeline. From our requirements we are only missing HRS-06 and HRS-07, which we are working on.
 
 ### Next week's plan
 
-For our MVP demo, we will improve our force sensing values for better operation, finish our power setup, 3D print our prototype gripper and fix any bugs. 
+For our MVP demo, we will improve our force sensing values for better operation, finish our power setup, 3D print our prototype gripper and fix any bugs.
 
 ## MVP Demo
 
