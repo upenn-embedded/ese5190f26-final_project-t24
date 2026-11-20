@@ -2,9 +2,9 @@
 #define BLYNK_PRINT Serial
 
 /* Fill-in your Template ID (only if using Blynk.Cloud) */
-#define BLYNK_TEMPLATE_ID "TMPL2_1RI7ZbX"
-#define BLYNK_TEMPLATE_NAME "ESE 5190 Lab 4"
-#define BLYNK_AUTH_TOKEN "RX2HnxfNlJoWzVjugCReWQwSSEiai22A"
+#define BLYNK_TEMPLATE_ID "TMPL2y7CS-_i1"
+#define BLYNK_TEMPLATE_NAME "ESE 5190 Final"
+#define BLYNK_AUTH_TOKEN "A1UfEOTKrBGWrmMFBOsJToQPVCjvALfr"
 
 // Your WiFi credentials.
 // Set password to "" for open networks.
@@ -21,38 +21,47 @@
 // Go to the Project Settings (nut icon).
 char auth[] = BLYNK_AUTH_TOKEN;
 
-int incomingByte = 0;
+BlynkTimer timer;
+float emgValue = 0;
 
-void myTimer()
+void blynkSend()
 {
-  Blynk.virtualWrite(V5, incomingByte);
+  Blynk.virtualWrite(V0, emgValue);
 }
 
 void sendStatus()
 {
   bool ok = (WiFi.status() == WL_CONNECTED) && Blynk.connected();
   if (ok == 1) digitalWrite(STATUS_PIN, LOW);
-  else if (ok == 0) digitalWrite(STATUS_PIN, HIGH);
+  else digitalWrite(STATUS_PIN, HIGH);
 }
 
 
 void setup() {
 
-  pinMode(STATUS_PIN, OUTPUT)
-  digitalWrite(STATUS_PIN, HIGH)
+  pinMode(STATUS_PIN, OUTPUT);
+  digitalWrite(STATUS_PIN, HIGH);
+
+  Serial.begin(115200);  
+  Serial1.begin(9600, SERIAL_8N2, 38, 39);
   Blynk.begin(BLYNK_AUTH_TOKEN, MY_SSID, MY_PASSWORD);
 
-  Serial.begin(9600, SERIAL_8N2, 38, 39);
-
-  timer.setInterval(1000L, myTimer);
+  timer.setInterval(100L, blynkSend);
+  timer.setInterval(500L, sendStatus);
 
 }
 
 
 void loop() {
   // send data only when you recieve data
-  if (Serial.available() > 0) incomingByte = Serial.read();
-
+  while (Serial1.available() > 0) { 
+    String line = Serial1.readStringUntil('\n');
+    line.trim();
+    if (line.length() > 0) {
+      emgValue = line.toFloat();
+      Serial.println(emgValue);
+    }
+  }
   Blynk.run();
 
   timer.run();
