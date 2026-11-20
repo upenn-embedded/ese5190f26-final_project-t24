@@ -1,111 +1,87 @@
-/*
- * GripGuru - User Feedback Module
- * Author: Kelu Liu
- * Target: ATmega328PB, 16 MHz
- *
- * LED_LOW = PD7 to match the working rewire from PD2.
- * Set to PD2 if your physical LED1 is wired to PD2 instead.
- * PD5 drives the gate of an NMOS, NOT the buzzer directly.
+/* GripGuru feedback hardware: PD2/PD3/PD4 LEDs, PD5 passive buzzer MOSFET.
+ * ATmega328PB 16 MHz, Timer2 interrupt when entering +/-5 N target band.
  */
-
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 #include <stdint.h>
 #include "feedback.h"
 
-#define LED_LOW        PD2
-#define LED_TARGET     PD3
-#define LED_HIGH       PD4
-#define BUZZER_PIN     PD5
-
-#define LED_MASK ((1 << LED_LOW) | (1 << LED_TARGET) | (1 << LED_HIGH))
+#define LED_LOW       PD2
+#define LED_TARGET    PD3
+#define LED_HIGH      PD4
+#define BUZZER_PIN    PD5
+#define LED_MASK ((1U << LED_LOW) | (1U << LED_TARGET) | (1U << LED_HIGH))
 #define FORCE_TOLERANCE_N 5.0f
-#define PASSIVE_BUZZER 1
-#define BUZZER_BEEP_TICKS 200u
+#define BUZZER_BEEP_TICKS 200U
 
-/* Timer2: 16 MHz / 64 / (124 + 1) = 2000 interrupts/s.
- * Toggling PD5 every interrupt produces a 1 kHz square wave.
- * 200 interrupts produce a 100 ms tone.
- * Timer0 remains available for the LCD backlight.
- */
 static volatile uint8_t buzzer_ticks_remaining = 0;
-
-typedef enum {
-    FORCE_BELOW,
-    FORCE_ON_TARGET,
-    FORCE_ABOVE
-} FeedbackState;
-
+typedef enum { FORCE_BELOW, FORCE_ON_TARGET, FORCE_ABOVE } FeedbackState;
 static FeedbackState previous_state = FORCE_BELOW;
 
 void feedback_init(void)
 {
-    DDRD |= LED_MASK | (1 << BUZZER_PIN);
-    PORTD &= (uint8_t)~(LED_MASK | (1 << BUZZER_PIN));
+    DDRD |= (uint8_t)(LED_MASK | (1U << BUZZER_PIN));
+    PORTD &= (uint8_t)~(LED_MASK | (1U << BUZZER_PIN));
+    TCCR2A = (1U << WGM21);
+    TCCR2B = (1U << CS22); /* 16MHz/64/(124+1) = 2000 Hz */
+    OCR2A = 124U;
+    TIMSK2 &= (uint8_t)~(1U << OCIE2A);
+    buzzer_ticks_remaining = 0U;
+    previous_state = FORCE_BELOW;
+}
 
-    TCCR2A = (1 << WGM21);  /* Timer2 CTC mode */
-    TCCR2B = (1 << CS22);   /* prescaler = 64 */
-    OCR2A = 124;
-    TIMSK2 &= (uint8_t)~(1 << OCIE2A);
-    buzzer_ticks_remaining = 0;
+void feedback_clear(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        TIMSK2 &= (uint8_t)~(1U << OCIE2A);
+        buzzer_ticks_remaining = 0U;
+        PORTD &= (uint8_t)~(LED_MASK | (1U << BUZZER_PIN));
+    }
     previous_state = FORCE_BELOW;
 }
 
 static void buzzer_beep(void)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-        PORTD &= (uint8_t)~(1 << BUZZER_PIN);
+        PORTD &= (uint8_t)~(1U << BUZZER_PIN);
         buzzer_ticks_remaining = BUZZER_BEEP_TICKS;
-        TCNT2 = 0;
-        TIFR2 = (1 << OCF2A);
-        TIMSK2 |= (1 << OCIE2A);
+        TCNT2 = 0U;
+        TIFR2 = (1U << OCF2A);
+        TIMSK2 |= (1U << OCIE2A);
     }
 }
 
 ISR(TIMER2_COMPA_vect)
 {
-    if (buzzer_ticks_remaining > 0) {
-#if PASSIVE_BUZZER
-        PIND = (1 << BUZZER_PIN);   /* Write-one-to-toggle on PD5 */
-#else
-        PORTD |= (1 << BUZZER_PIN);
-#endif
+    if (buzzer_ticks_remaining != 0U) {
+        PIND = (1U << BUZZER_PIN); /* AVR write-one-to-toggle */
         buzzer_ticks_remaining--;
     }
-
-    if (buzzer_ticks_remaining == 0) {
-        TIMSK2 &= (uint8_t)~(1 << OCIE2A);
-        PORTD &= (uint8_t)~(1 << BUZZER_PIN);
+    if (buzzer_ticks_remaining == 0U) {
+        TIMSK2 &= (uint8_t)~(1U << OCIE2A);
+        PORTD &= (uint8_t)~(1U << BUZZER_PIN);
     }
 }
 
 void feedback_update(float measured_force_N, float target_force_N)
 {
-    FeedbackState current_state;
-    uint8_t selected_led;
-
-    if (measured_force_N < target_force_N - FORCE_TOLERANCE_N) {
-        current_state = FORCE_BELOW;
-        selected_led = (1 << LED_LOW);
+    FeedbackState state;
+    uint8_t led;
+    if (measured_force_N < (target_force_N - FORCE_TOLERANCE_N)) {
+        state = FORCE_BELOW;
+        led = (1U << LED_LOW);
+    } else if (measured_force_N > (target_force_N + FORCE_TOLERANCE_N)) {
+        state = FORCE_ABOVE;
+        led = (1U << LED_HIGH);
+    } else {
+        state = FORCE_ON_TARGET;
+        led = (1U << LED_TARGET);
     }
-    else if (measured_force_N > target_force_N + FORCE_TOLERANCE_N) {
-        current_state = FORCE_ABOVE;
-        selected_led = (1 << LED_HIGH);
-    }
-    else {
-        current_state = FORCE_ON_TARGET;
-        selected_led = (1 << LED_TARGET);
-    }
-
-    /* Keep buzzer PD5 and other PORTD pins unchanged. */
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-        PORTD = (PORTD & (uint8_t)~LED_MASK) | selected_led;
+        PORTD = (uint8_t)((PORTD & (uint8_t)~LED_MASK) | led);
     }
-
-    /* Beep on entry, not continuously inside target band. */
-    if (current_state == FORCE_ON_TARGET && previous_state != FORCE_ON_TARGET) {
+    if (state == FORCE_ON_TARGET && previous_state != FORCE_ON_TARGET)
         buzzer_beep();
-    }
-    previous_state = current_state;
+    previous_state = state;
 }
