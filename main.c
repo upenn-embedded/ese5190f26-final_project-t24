@@ -21,6 +21,7 @@
 #include "feedback.h"
 #include "force_sensor.h"
 #include "hold_timer.h"
+#include "telemetry.h"
 
 #define SCREEN_W 159U
 #define SCREEN_H 127U
@@ -172,6 +173,7 @@ static void Initialize(void)
     feedback_init(); /* Timer2 */
     buttons_init();  /* PB4/PD7; PC5 reserved for I2C SCL */
     force_sensor_init();
+    telemetry_init();      /* PD1 USART0 TX; 57600 baud, 8N1 */
     sei();
     screen_init();
     display_target();
@@ -186,6 +188,8 @@ int main(void)
     uint16_t force_counts = 0U;
     uint8_t emg_refresh_count = 0U;
     uint8_t force_valid = 0U;
+    uint8_t emg_seen = 0U;
+    uint8_t on_target = 0U;
     float force_n = 0.0f;
     uint32_t last_force_ms;
     uint32_t now_ms;
@@ -203,11 +207,10 @@ int main(void)
 
     while (1) {
         if (handle_force_buttons()) {
-            /* A changed target always starts a NEW 5-second hold. */
-            hold_timer_reset(&hold);
-            feedback_clear();
-            display_hold(&hold, emg_millis(), force_valid);
-        }
+        hold_timer_reset(&hold);
+        feedback_clear();
+        display_hold(&hold, emg_millis(), force_valid);
+    }
 
         now_ms = emg_millis();
         if ((uint32_t)(now_ms - last_force_ms) >= FORCE_PERIOD_MS) {
@@ -218,6 +221,20 @@ int main(void)
 
             previous_status = hold.status;
             hold_timer_update(&hold, now_ms, force_valid, force_n, set_force);
+
+            on_target = (uint8_t)(force_valid && set_force > 0U &&
+                force_n >= (float)set_force / 10.0f - HOLD_TOLERANCE_N &&
+                force_n <= (float)set_force / 10.0f + HOLD_TOLERANCE_N);
+
+            /* One synchronized snapshot per fresh force reading.
+             * Send BEFORE slow LCD writes. EMG is the most recent
+             * 50-sample average, not a raw 1 kHz stream.
+             */
+            if (emg_seen) {
+                telemetry_send(now_ms, emg_avg, force_n, set_force,
+                               force_valid, on_target,
+                               (uint8_t)(hold.status == HOLD_COMPLETE));
+            }
 
             if (force_valid) {
                 display_actual(1U, force_n);
@@ -239,6 +256,7 @@ int main(void)
 
         /* EMG stays live at 1kHz; LCD shows its 50-sample average. */
         if (emg_take_report(&emg_raw, &emg_avg)) {
+            emg_seen = 1U;
             if (++emg_refresh_count >= EMG_LCD_REFRESH_REPORTS) {
                 emg_refresh_count = 0U;
                 snprintf(emg_text, sizeof(emg_text),
