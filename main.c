@@ -13,136 +13,130 @@
 #include <util/delay.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "lib/ST7735.h"
 #include "lib/LCD_GFX.h"
-#include "feedback.h"
 #include "emg.h"
+#include "feedback.h"
 #include "force_sensor.h"
+#include "hold_timer.h"
 
 #define SCREEN_W 159U
 #define SCREEN_H 127U
-#define MAX_FORCE 1000U                 /* 100.0 N, in 0.1 N units */
-#define FORCE_RATE 100U                 /* 10.0 N per press */
-#define EMG_LCD_REFRESH_REPORTS 4U      /* ~200 ms, avoid heavy LCD redraw */
-#define FORCE_READ_EVERY_REPORTS 2U     /* ~100 ms, nominal 10 Hz */
-#define RUN_FEEDBACK_SELF_TEST 0U       /* 1: synthetic 4s LED/buzzer test */
+#define MAX_FORCE_TENTHS_N 1000U
+#define FORCE_STEP_TENTHS_N 100U
+#define FORCE_PERIOD_MS 100UL
+#define EMG_LCD_REFRESH_REPORTS 4U
+#define RUN_FEEDBACK_SELF_TEST 0U
 
-uint16_t colorFG = BLACK;
-uint16_t colorBG = CYAN;
+static uint16_t colorFG = BLACK;
+static uint16_t colorBG = CYAN;
+
 volatile uint8_t UpFlag = 0U;
 volatile uint8_t DownFlag = 0U;
-uint16_t set_force = 0U;
+static uint16_t set_force = 0U;  /* 0..1000 = 0..100 N */
 
-/* ---------------- BUTTONS ---------------- */
 void buttons_init(void)
 {
-    /* Active-low input with internal pull-up. */
-    DDRB &= (uint8_t)~(1U << DDB4);
+    DDRB &= (uint8_t)~(1U << DDB4);  /* PB4 UP */
     PORTB |= (1U << PORTB4);
-    DDRD &= (uint8_t)~(1U << DDD7);
+    DDRD &= (uint8_t)~(1U << DDD7);  /* PD7 DOWN */
     PORTD |= (1U << PORTD7);
-
-    /* Enable PB4 / PCINT4, PD7 / PCINT23 only. Leave PC5 for SCL. */
     PCMSK0 |= (1U << PCINT4);
     PCMSK2 |= (1U << PCINT23);
     PCICR |= (1U << PCIE0) | (1U << PCIE2);
 }
 
-/* ---------------- UART0 ---------------- */
-void UART_init(void)
-{
-    /* 16 MHz / (16 * (103 + 1)) = 9615 baud, ~0.16% high. */
-    UBRR0H = 0U;
-    UBRR0L = 103U;
-    UCSR0A = 0U;
-    UCSR0B = (1U << TXEN0);
-    UCSR0C = (1U << UCSZ01) | (1U << UCSZ00); /* 8N1 */
-}
-
-void UART_send(char c)
-{
-    while (!(UCSR0A & (1U << UDRE0))) { }
-    UDR0 = (uint8_t)c;
-}
-
-void UART_print(const char *str)
-{
-    while (*str != '\0') UART_send(*str++);
-}
-
-void EMG_send(uint16_t value)
-{
-    char buf[10];
-    snprintf(buf, sizeof(buf), "%u\r\n", (unsigned)value);
-    UART_print(buf);
-}
-
-/* ---------------- LCD ---------------- */
 void screen_init(void)
 {
     LCD_setScreen(colorBG);
     LCD_drawString(2, 12, "GripGuru", colorFG, colorBG);
     LCD_drawString(2, 32, "Set your target", colorFG, colorBG);
     LCD_drawString(2, SCREEN_H - 10, "- Force", colorFG, colorBG);
-    LCD_drawString(SCREEN_W - 72, SCREEN_H - 10,
-                   "+ Force", colorFG, colorBG);
+    LCD_drawString(SCREEN_W - 72, SCREEN_H - 10, "+ Force", colorFG, colorBG);
 }
 
-void display_force(void)
+static void display_target(void)
 {
-    static uint16_t previous_force = 0xFFFFU;
-    char buf[22];
-    if (set_force == previous_force) return;
-    previous_force = set_force;
-
-    /* 'Target' is the button-selected desired force, NOT sensor data. */
-    snprintf(buf, sizeof(buf), "Target:%3u N    ",
+    static uint16_t last_displayed = 0xFFFFU;
+    char text[20];
+    if (last_displayed == set_force) return;
+    last_displayed = set_force;
+    snprintf(text, sizeof(text), "Target:%3u N    ",
              (unsigned)(set_force / 10U));
-    LCD_drawString(2, 76, buf, colorFG, colorBG);
+    LCD_drawString(2, 76, text, colorFG, colorBG);
 }
 
-static void display_measured_force(uint8_t valid, float force_N)
+static void display_actual(uint8_t valid, float force_n)
 {
-    static uint8_t previous_valid = 2U;
-    static uint16_t previous_rounded = 0xFFFFU;
-    char buf[22];
+    static uint16_t last_value = 0xFFFFU;
+    static uint8_t last_valid = 2U;
     uint16_t rounded;
+    char text[20];
 
     if (!valid) {
-        if (previous_valid == 0U) return;
+        if (last_valid == 0U) return;
         LCD_drawString(2, 60, "Force: ERR       ", colorFG, colorBG);
-        previous_valid = 0U;
+        last_valid = 0U;
         return;
     }
-
-    /* Round N to nearest whole newton for the LCD. */
-    rounded = (uint16_t)(force_N + 0.5f);
-    if (previous_valid == 1U && previous_rounded == rounded) return;
-    previous_valid = 1U;
-    previous_rounded = rounded;
-    snprintf(buf, sizeof(buf), "Force:%3u N      ", (unsigned)rounded);
-    LCD_drawString(2, 60, buf, colorFG, colorBG);
+    rounded = (uint16_t)(force_n + 0.5f);
+    if (last_valid == 1U && last_value == rounded) return;
+    last_value = rounded;
+    last_valid = 1U;
+    snprintf(text, sizeof(text), "Force:%3u N      ", (unsigned)rounded);
+    LCD_drawString(2, 60, text, colorFG, colorBG);
 }
 
-void force_set(void)
+/* Only draw when text changes to avoid SPI overload / LCD freezes. */
+static void display_hold(const HoldTimer *hold, uint32_t now_ms,
+                         uint8_t sensor_valid)
 {
+    static char last_text[20] = "";
+    char text[20];
+    uint16_t half_seconds;
+
+    if (set_force == 0U) {
+        snprintf(text, sizeof(text), "Hold: set target  ");
+    } else if (!sensor_valid) {
+        snprintf(text, sizeof(text), "Hold: sensor ERR  ");
+    } else if (hold->status == HOLD_COMPLETE) {
+        snprintf(text, sizeof(text), "Target achieved!  ");
+    } else if (hold->status == HOLD_ACTIVE) {
+        half_seconds = (uint16_t)(hold_timer_elapsed_ms(hold, now_ms) / 500U);
+        snprintf(text, sizeof(text), "Hold:%u.%u / 5.0s   ",
+                 (unsigned)(half_seconds / 2U),
+                 (unsigned)((half_seconds % 2U) * 5U));
+    } else {
+        snprintf(text, sizeof(text), "Hold: 0.0 / 5.0s  ");
+    }
+
+    if (strcmp(last_text, text) == 0) return;
+    LCD_drawString(2, 44, text, colorFG, colorBG);
+    strcpy(last_text, text); /* Both are bounded arrays of 20 chars. */
+}
+
+/* Returns 1 if the user changed the target. */
+static uint8_t handle_force_buttons(void)
+{
+    uint16_t before = set_force;
     if (UpFlag) {
-        _delay_ms(30);   /* Debounce */
+        _delay_ms(30);
         UpFlag = 0U;
-        if (!(PINB & (1U << PINB4))) {
-            if (set_force < MAX_FORCE) set_force += FORCE_RATE;
-            display_force();
-        }
+        if (!(PINB & (1U << PINB4)) && set_force < MAX_FORCE_TENTHS_N)
+            set_force += FORCE_STEP_TENTHS_N;
     } else if (DownFlag) {
         _delay_ms(30);
         DownFlag = 0U;
-        if (!(PIND & (1U << PIND7))) {
-            if (set_force > 0U) set_force -= FORCE_RATE;
-            display_force();
-            if (set_force == 0U) feedback_clear();
-        }
+        if (!(PIND & (1U << PIND7)) && set_force > 0U)
+            set_force -= FORCE_STEP_TENTHS_N;
     }
+    if (before != set_force) {
+        display_target();
+        return 1U;
+    }
+    return 0U;
 }
 
 ISR(PCINT0_vect)
@@ -155,81 +149,96 @@ ISR(PCINT2_vect)
     if (!(PIND & (1U << PIND7))) DownFlag = 1U;
 }
 
-/* ---------------- OPTIONAL FEEDBACK HARDWARE TEST ---------------- */
 #if RUN_FEEDBACK_SELF_TEST
 static void feedback_self_test(void)
 {
-    feedback_update(0.0f, 50.0f);  _delay_ms(1000); /* PD2 */
-    feedback_update(50.0f, 50.0f); _delay_ms(1000); /* PD3 + beep */
-    feedback_update(75.0f, 50.0f); _delay_ms(1000); /* PD4 */
-    feedback_update(50.0f, 50.0f); _delay_ms(1000); /* PD3 + beep */
+    feedback_update(0.0f, 50.0f);
+    _delay_ms(1000);
+    feedback_update(50.0f, 50.0f);
+    _delay_ms(1000);
+    feedback_update(75.0f, 50.0f);
+    _delay_ms(1000);
+    feedback_update(50.0f, 50.0f);
+    _delay_ms(1000);
     feedback_clear();
 }
 #endif
 
-/* ---------------- SYSTEM INITIALIZATION ---------------- */
-void Initialize(void)
+static void Initialize(void)
 {
     cli();
-    lcd_init();             /* SPI + Timer0 LCD backlight */
-    emg_init();             /* ADC0 + Timer1: 1 kHz */
-    feedback_init();        /* PD2..PD5 + Timer2 */
-    buttons_init();         /* PB4 & PD7, no PC5 button */
-    force_sensor_init();    /* PC4 SDA / PC5 SCL, 100 kHz */
-    UART_init();            /* USART0, 9600 8N1 */
+    lcd_init();
+    emg_init();      /* ADC0 + Timer1: unchanged 1 kHz EMG sampler */
+    feedback_init(); /* Timer2 */
+    buttons_init();  /* PB4/PD7; PC5 reserved for I2C SCL */
+    force_sensor_init();
     sei();
-
     screen_init();
-    display_force();
-    display_measured_force(0U, 0.0f);
-    LCD_drawString(2, 94, "EMG avg: ----   ", colorFG, colorBG);
+    display_target();
+    display_actual(0U, 0.0f);
 }
 
 int main(void)
 {
+    HoldTimer hold;
     uint16_t emg_raw = 0U;
     uint16_t emg_avg = 0U;
     uint16_t force_counts = 0U;
     uint8_t emg_refresh_count = 0U;
-    uint8_t force_report_count = 0U;
-    float measured_force_N = 0.0f;
-    char emg_text[22];
+    uint8_t force_valid = 0U;
+    float force_n = 0.0f;
+    uint32_t last_force_ms;
+    uint32_t now_ms;
+    HoldStatus previous_status;
+    char emg_text[20];
 
+    hold_timer_init(&hold);
     Initialize();
-
 #if RUN_FEEDBACK_SELF_TEST
     feedback_self_test();
 #endif
+    LCD_drawString(2, 94, "EMG avg: ----   ", colorFG, colorBG);
+    display_hold(&hold, emg_millis(), 0U);
+    last_force_ms = emg_millis();
 
     while (1) {
-        force_set();
+        if (handle_force_buttons()) {
+            /* A changed target always starts a NEW 5-second hold. */
+            hold_timer_reset(&hold);
+            feedback_clear();
+            display_hold(&hold, emg_millis(), force_valid);
+        }
 
-        /* emg.c samples PC0 every 1ms and publishes 50-sample averages. */
-        if (emg_take_report(&emg_raw, &emg_avg)) {
-            /* Preserve your original UART EMG output; one integer per line. */
-            EMG_send(emg_avg);
+        now_ms = emg_millis();
+        if ((uint32_t)(now_ms - last_force_ms) >= FORCE_PERIOD_MS) {
+            /* Request fresh force ~every 100 ms, independent of LCD refresh. */
+            last_force_ms = now_ms;
+            force_valid = force_sensor_read_newtons(&force_n, &force_counts);
+            now_ms = emg_millis(); /* Timestamp after fresh measurement completes. */
 
-            /* Try a fresh FX29 reading about every 100ms. */
-            if (++force_report_count >= FORCE_READ_EVERY_REPORTS) {
-                force_report_count = 0U;
+            previous_status = hold.status;
+            hold_timer_update(&hold, now_ms, force_valid, force_n, set_force);
 
-                if (force_sensor_read_newtons(&measured_force_N,
-                                              &force_counts)) {
-                    display_measured_force(1U, measured_force_N);
-                    if (set_force > 0U) {
-                        feedback_update(measured_force_N,
-                                        (float)set_force / 10.0f);
-                    } else {
-                        feedback_clear();
-                    }
-                } else {
-                    /* Never use stale force data for user feedback. */
-                    display_measured_force(0U, 0.0f);
+            if (force_valid) {
+                display_actual(1U, force_n);
+                if (set_force > 0U)
+                    feedback_update(force_n, (float)set_force / 10.0f);
+                else
                     feedback_clear();
-                }
+            } else {
+                display_actual(0U, 0.0f);
+                feedback_clear();
             }
 
-            /* Do NOT clear a large rectangle for every EMG report. */
+            if (previous_status != HOLD_COMPLETE &&
+                hold.status == HOLD_COMPLETE) {
+                feedback_hold_complete(); /* Second beep after full 5-second hold. */
+            }
+            display_hold(&hold, now_ms, force_valid);
+        }
+
+        /* EMG stays live at 1kHz; LCD shows its 50-sample average. */
+        if (emg_take_report(&emg_raw, &emg_avg)) {
             if (++emg_refresh_count >= EMG_LCD_REFRESH_REPORTS) {
                 emg_refresh_count = 0U;
                 snprintf(emg_text, sizeof(emg_text),
