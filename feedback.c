@@ -85,3 +85,11 @@ void feedback_update(float measured_force_N, float target_force_N)
         buzzer_beep();
     previous_state = state;
 }
+
+/* Beep a second time once the user has held target for the full 5 seconds.
+ * Same 100 ms beep hardware as the on-target entry cue.
+ */
+void feedback_hold_complete(void)
+{
+    buzzer_beep();
+}
