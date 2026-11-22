@@ -20,4 +20,7 @@ void emg_init(void);
  */
 uint8_t emg_take_report(uint16_t *raw_adc, uint16_t *avg50_adc);
 
+/* Read the free-running 1 ms timebase used for EMG sampling. */
+uint32_t emg_millis(void);
+
 #endif /* GRIPGURU_EMG_H */
