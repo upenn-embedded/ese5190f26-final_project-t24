@@ -197,14 +197,14 @@ void LCD_drawLine(short x0,short y0,short x1,short y1,uint16_t c)
 *****************************************************************************/
 void LCD_drawBlock(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1,uint16_t color)
 {
-	uint8_t x;
-	uint8_t y;
-	for (x = x0; x <= x1; x++){
-		for (y = y0; y <= y1; y++){
-			LCD_drawPixel(x, y, color);
-		}
-
-	}
+	LCD_setAddr(x0,y0,x1,y1);
+    int width = (x1-x0)?x1-x0:x0-x1;
+    int height = (y1-y0)?y1-y0:y0-y1;
+	for (uint32_t i = 0; i < (width+1) * (height+1); i++)
+    {
+        SPI_ControllerTx_16bit(color);
+    }
+    
 }
 
 /**************************************************************************//**
@@ -214,12 +214,11 @@ void LCD_drawBlock(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1,uint16_t color
 *****************************************************************************/
 void LCD_setScreen(uint16_t color) 
 {
-	int i,j;
-	for (i=0; i< LCD_WIDTH; i++){
-		for (j=0; j< LCD_HEIGHT; j++){
-			LCD_drawPixel(i,j,color);
-		}
-	}
+	LCD_setAddr(0,0,LCD_WIDTH,LCD_HEIGHT);
+	for (uint32_t i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++)
+    {
+        SPI_ControllerTx_16bit(color);
+    }
 }
 
 /**************************************************************************//**
