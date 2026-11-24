@@ -1,250 +1,110 @@
-/*
- * File:   main.c
- * Author: jbusc
+/* GripGuru Sprint 2: MyoWare 2.0 EMG envelope acquisition.
+ * VIN -> regulated 5 V; GND -> GND; ENV -> PC0/ADC0.
  *
- * Created on November 13, 2026, 11:00 AM
+ * Safety: Never connect skin electrodes while connected to an ordinary
+ * non-isolated USB computer/programmer. Verify appropriate isolation
+ * with the teaching team before any human-contact test.
  */
+
 #ifndef F_CPU
 #define F_CPU 16000000UL
 #endif
 
+#include "emg.h"
 #include <avr/io.h>
 #include <avr/interrupt.h>
-#include <util/delay.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
+#include <util/atomic.h>
 
-#include "lib/ST7735.h"
-#include "lib/LCD_GFX.h"
-#include "emg.h"
-#include "feedback.h"
-#include "force_sensor.h"
-#include "hold_timer.h"
+#define EMG_REPORT_SAMPLES 50U
 
-#define SCREEN_W 159U
-#define SCREEN_H 127U
-#define MAX_FORCE_TENTHS_N 1000U
-#define FORCE_STEP_TENTHS_N 100U
-#define FORCE_PERIOD_MS 100UL
-#define EMG_LCD_REFRESH_REPORTS 4U
-#define RUN_FEEDBACK_SELF_TEST 0U
+static volatile uint32_t sample_sum = 0;
+static volatile uint8_t sample_count = 0;
+static volatile uint16_t report_raw = 0;
+static volatile uint16_t report_avg = 0;
+static volatile uint8_t report_ready = 0;
+/* Monotonic milliseconds from the same Timer1 tick that initiates EMG ADC. */
+static volatile uint32_t emg_uptime_ms = 0;
 
-static uint16_t colorFG = BLACK;
-static uint16_t colorBG = CYAN;
-
-volatile uint8_t UpFlag = 0U;
-volatile uint8_t DownFlag = 0U;
-static uint16_t set_force = 0U;  /* 0..1000 = 0..100 N */
-
-void buttons_init(void)
+void emg_init(void)
 {
-    DDRB &= (uint8_t)~(1U << DDB4);  /* PB4 UP */
-    PORTB |= (1U << PORTB4);
-    DDRD &= (uint8_t)~(1U << DDD7);  /* PD7 DOWN */
-    PORTD |= (1U << PORTD7);
-    PCMSK0 |= (1U << PCINT4);
-    PCMSK2 |= (1U << PCINT23);
-    PCICR |= (1U << PCIE0) | (1U << PCIE2);
+    /* PC0 is an analog input. No internal pull-up. */
+    DDRC &= (uint8_t)~(1U << DDC0);
+    PORTC &= (uint8_t)~(1U << PORTC0);
+
+    /* Enable ADC, AVCC reference, ADC0 channel, no auto trigger. */
+    PRR0 &= (uint8_t)~(1U << PRADC);
+    ADCSRA = 0; /* IMPORTANT: clear previous ADC free-running setup. */
+    ADMUX = (1U << REFS0); /* AVCC, right-adjusted result, ADC0. */
+    ADCSRB = 0;
+    DIDR0 |= (1U << ADC0D);
+    ADCSRA = (1U << ADEN) | (1U << ADIE) |
+             (1U << ADPS2) | (1U << ADPS1) | (1U << ADPS0);
+
+    sample_sum = 0;
+    sample_count = 0;
+    report_raw = 0;
+    report_avg = 0;
+    report_ready = 0;
+    emg_uptime_ms = 0;
+
+    /* Timer1: 16 MHz / 64 / (249+1) = 1 kHz. */
+    TCCR1A = 0;
+    TCCR1B = 0;
+    TCNT1 = 0;
+    OCR1A = 249;
+    TIFR1 = (1U << OCF1A); /* Clear pending compare flag. */
+    TIMSK1 |= (1U << OCIE1A);
+    TCCR1B = (1U << WGM12) | (1U << CS11) | (1U << CS10);
+
+    /* Caller must enable global interrupts via sei() once initialized. */
 }
 
-void screen_init(void)
+ISR(TIMER1_COMPA_vect)
 {
-    LCD_setScreen(colorBG);
-    LCD_drawString(2, 12, "GripGuru", colorFG, colorBG);
-    LCD_drawString(2, 32, "Set your target", colorFG, colorBG);
-    LCD_drawString(2, SCREEN_H - 10, "- Force", colorFG, colorBG);
-    LCD_drawString(SCREEN_W - 72, SCREEN_H - 10, "+ Force", colorFG, colorBG);
+    /* ADC clock = 125 kHz; conversion completes in approximately 104 us. */
+    emg_uptime_ms++;
+    ADCSRA |= (1U << ADSC);
 }
 
-static void display_target(void)
+ISR(ADC_vect)
 {
-    static uint16_t last_displayed = 0xFFFFU;
-    char text[20];
-    if (last_displayed == set_force) return;
-    last_displayed = set_force;
-    snprintf(text, sizeof(text), "Target:%3u N    ",
-             (unsigned)(set_force / 10U));
-    LCD_drawString(2, 76, text, colorFG, colorBG);
-}
+    uint16_t current = ADC;
+    sample_sum += current;
+    sample_count++;
 
-static void display_actual(uint8_t valid, float force_n)
-{
-    static uint16_t last_value = 0xFFFFU;
-    static uint8_t last_valid = 2U;
-    uint16_t rounded;
-    char text[20];
-
-    if (!valid) {
-        if (last_valid == 0U) return;
-        LCD_drawString(2, 60, "Force: ERR       ", colorFG, colorBG);
-        last_valid = 0U;
-        return;
+    if (sample_count >= EMG_REPORT_SAMPLES) {
+        report_raw = current;
+        report_avg = (uint16_t)(sample_sum / EMG_REPORT_SAMPLES);
+        sample_sum = 0;
+        sample_count = 0;
+        report_ready = 1;
     }
-    rounded = (uint16_t)(force_n + 0.5f);
-    if (last_valid == 1U && last_value == rounded) return;
-    last_value = rounded;
-    last_valid = 1U;
-    snprintf(text, sizeof(text), "Force:%3u N      ", (unsigned)rounded);
-    LCD_drawString(2, 60, text, colorFG, colorBG);
 }
 
-/* Only draw when text changes to avoid SPI overload / LCD freezes. */
-static void display_hold(const HoldTimer *hold, uint32_t now_ms,
-                         uint8_t sensor_valid)
+uint8_t emg_take_report(uint16_t *raw_adc, uint16_t *avg50_adc)
 {
-    static char last_text[20] = "";
-    char text[20];
-    uint16_t half_seconds;
-
-    if (set_force == 0U) {
-        snprintf(text, sizeof(text), "Hold: set target  ");
-    } else if (!sensor_valid) {
-        snprintf(text, sizeof(text), "Hold: sensor ERR  ");
-    } else if (hold->status == HOLD_COMPLETE) {
-        snprintf(text, sizeof(text), "Target achieved!  ");
-    } else if (hold->status == HOLD_ACTIVE) {
-        half_seconds = (uint16_t)(hold_timer_elapsed_ms(hold, now_ms) / 500U);
-        snprintf(text, sizeof(text), "Hold:%u.%u / 5.0s   ",
-                 (unsigned)(half_seconds / 2U),
-                 (unsigned)((half_seconds % 2U) * 5U));
-    } else {
-        snprintf(text, sizeof(text), "Hold: 0.0 / 5.0s  ");
+    uint8_t have_report = 0;
+    if (!raw_adc || !avg50_adc) {
+        return 0;
     }
 
-    if (strcmp(last_text, text) == 0) return;
-    LCD_drawString(2, 44, text, colorFG, colorBG);
-    strcpy(last_text, text); /* Both are bounded arrays of 20 chars. */
-}
-
-/* Returns 1 if the user changed the target. */
-static uint8_t handle_force_buttons(void)
-{
-    uint16_t before = set_force;
-    if (UpFlag) {
-        _delay_ms(30);
-        UpFlag = 0U;
-        if (!(PINB & (1U << PINB4)) && set_force < MAX_FORCE_TENTHS_N)
-            set_force += FORCE_STEP_TENTHS_N;
-    } else if (DownFlag) {
-        _delay_ms(30);
-        DownFlag = 0U;
-        if (!(PIND & (1U << PIND7)) && set_force > 0U)
-            set_force -= FORCE_STEP_TENTHS_N;
-    }
-    if (before != set_force) {
-        display_target();
-        return 1U;
-    }
-    return 0U;
-}
-
-ISR(PCINT0_vect)
-{
-    if (!(PINB & (1U << PINB4))) UpFlag = 1U;
-}
-
-ISR(PCINT2_vect)
-{
-    if (!(PIND & (1U << PIND7))) DownFlag = 1U;
-}
-
-#if RUN_FEEDBACK_SELF_TEST
-static void feedback_self_test(void)
-{
-    feedback_update(0.0f, 50.0f);
-    _delay_ms(1000);
-    feedback_update(50.0f, 50.0f);
-    _delay_ms(1000);
-    feedback_update(75.0f, 50.0f);
-    _delay_ms(1000);
-    feedback_update(50.0f, 50.0f);
-    _delay_ms(1000);
-    feedback_clear();
-}
-#endif
-
-static void Initialize(void)
-{
-    cli();
-    lcd_init();
-    emg_init();      /* ADC0 + Timer1: unchanged 1 kHz EMG sampler */
-    feedback_init(); /* Timer2 */
-    buttons_init();  /* PB4/PD7; PC5 reserved for I2C SCL */
-    force_sensor_init();
-    sei();
-    screen_init();
-    display_target();
-    display_actual(0U, 0.0f);
-}
-
-int main(void)
-{
-    HoldTimer hold;
-    uint16_t emg_raw = 0U;
-    uint16_t emg_avg = 0U;
-    uint16_t force_counts = 0U;
-    uint8_t emg_refresh_count = 0U;
-    uint8_t force_valid = 0U;
-    float force_n = 0.0f;
-    uint32_t last_force_ms;
-    uint32_t now_ms;
-    HoldStatus previous_status;
-    char emg_text[20];
-
-    hold_timer_init(&hold);
-    Initialize();
-#if RUN_FEEDBACK_SELF_TEST
-    feedback_self_test();
-#endif
-    LCD_drawString(2, 94, "EMG avg: ----   ", colorFG, colorBG);
-    display_hold(&hold, emg_millis(), 0U);
-    last_force_ms = emg_millis();
-
-    while (1) {
-        if (handle_force_buttons()) {
-            /* A changed target always starts a NEW 5-second hold. */
-            hold_timer_reset(&hold);
-            feedback_clear();
-            display_hold(&hold, emg_millis(), force_valid);
-        }
-
-        now_ms = emg_millis();
-        if ((uint32_t)(now_ms - last_force_ms) >= FORCE_PERIOD_MS) {
-            /* Request fresh force ~every 100 ms, independent of LCD refresh. */
-            last_force_ms = now_ms;
-            force_valid = force_sensor_read_newtons(&force_n, &force_counts);
-            now_ms = emg_millis(); /* Timestamp after fresh measurement completes. */
-
-            previous_status = hold.status;
-            hold_timer_update(&hold, now_ms, force_valid, force_n, set_force);
-
-            if (force_valid) {
-                display_actual(1U, force_n);
-                if (set_force > 0U)
-                    feedback_update(force_n, (float)set_force / 10.0f);
-                else
-                    feedback_clear();
-            } else {
-                display_actual(0U, 0.0f);
-                feedback_clear();
-            }
-
-            if (previous_status != HOLD_COMPLETE &&
-                hold.status == HOLD_COMPLETE) {
-                feedback_hold_complete(); /* Second beep after full 5-second hold. */
-            }
-            display_hold(&hold, now_ms, force_valid);
-        }
-
-        /* EMG stays live at 1kHz; LCD shows its 50-sample average. */
-        if (emg_take_report(&emg_raw, &emg_avg)) {
-            if (++emg_refresh_count >= EMG_LCD_REFRESH_REPORTS) {
-                emg_refresh_count = 0U;
-                snprintf(emg_text, sizeof(emg_text),
-                         "EMG avg:%4u   ", (unsigned)emg_avg);
-                LCD_drawString(2, 94, emg_text, colorFG, colorBG);
-            }
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        if (report_ready) {
+            *raw_adc = report_raw;
+            *avg50_adc = report_avg;
+            report_ready = 0;
+            have_report = 1;
         }
     }
+    return have_report;
+}
+
+/* Atomic read: 32-bit access is not inherently atomic on 8-bit AVR. */
+uint32_t emg_millis(void)
+{
+    uint32_t value;
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        value = emg_uptime_ms;
+    }
+    return value;
 }
