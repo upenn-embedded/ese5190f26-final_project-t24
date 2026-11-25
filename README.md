@@ -148,6 +148,28 @@ For our MVP demo, we will improve our force sensing values for better operation,
 
 ## MVP Demo
 
+This week, we finished our final hardware requirements, HRS-06: battery power and HRS-07: the grip housing. Our grip housing is 3D printed with PLA and is proved robust enough to withhold repeated squeezes up to 100 N. We used a 3.7 V LiPo battery that is boosted up to 5V to power our system.
+
+Photos of our Grip Housing (HRS-07):
+
+![alt text](IMG_6840.png)
+
+![1795623144717](image/README/1795623144717.png)
+
+![1795623186272](image/README/1795623186272.png)
+
+Battery Verification (HRS-06):
+![1795623130544](image/README/1795623130544.png)
+
+Our system block diagram is largely the same from our project proposal. The only differences are that we included a PWM controlled buzzer and that we did not include an On/Off LED, since the user will know if the device is on by checking if the screen is on.
+![1795622746534](image/README/1795622746534.png)
+
+At this point, we have achieved all of our hardware and software requirements. 
+
+To prepare for our final presentation, we will create a case for our hardware and improve our GUI and how we present data to the user. 
+
+The only risk that we have identified is that out power control circuitry gets hot when we charge the battery. We plan to mitigate this risk by adding a heat sink and adding proper ventilation to our hardware case. 
+
 ## Final Report
 
 Don't forget to make the GitHub pages public website!
