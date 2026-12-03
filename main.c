@@ -54,8 +54,6 @@ void screen_init(void)
     LCD_setScreen(colorBG);
     LCD_drawString(2, 12, "GripGuru", colorFG, colorBG);
     LCD_drawString(2, 32, "Set your target", colorFG, colorBG);
-    LCD_drawString(2, SCREEN_H - 10, "- Force", colorFG, colorBG);
-    LCD_drawString(SCREEN_W - 72, SCREEN_H - 10, "+ Force", colorFG, colorBG);
 }
 
 static void display_target(void)
