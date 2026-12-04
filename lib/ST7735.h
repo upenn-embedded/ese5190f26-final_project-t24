@@ -30,8 +30,8 @@
 #define LCD_LITE_DDR	DDRD
 #define LCD_LITE		PORTD6
 
-#define LCD_WIDTH 160
-#define LCD_HEIGHT 128
+#define LCD_WIDTH 128  /* Portrait: x = 0..127 */
+#define LCD_HEIGHT 160 /* Portrait: y = 0..159 */
 #define LCD_SIZE  LCD_WIDTH * LCD_HEIGHT
 
 //! \name Return error codes
