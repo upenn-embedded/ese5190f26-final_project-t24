@@ -37,9 +37,16 @@ static void lcd_pin_init(void)
 	TCCR0B |= (1<<CS02);	//clk/1024/256=244Hz
 	OCR0A = 127;	//Set starting PWM value
 
-	//Enable LCD by setting RST high
-	_delay_ms(50);
+	/* Reset the display controller even if the MCU restarts while the LCD
+	 * remains powered. Keep chip-select inactive during reset.
+	 */
+	set(LCD_PORT, LCD_TFT_CS);
 	set(LCD_PORT, LCD_RST);
+	_delay_ms(10);
+	clear(LCD_PORT, LCD_RST);
+	_delay_ms(20);
+	set(LCD_PORT, LCD_RST);
+	_delay_ms(120);
 }
 
 /**************************************************************************//**
@@ -165,7 +172,7 @@ void lcd_init(void)
 		0x2E, 0x2E, 0x37, 0x3F, 0x00, 0x00, 0x02, 0x10, 0, // Negative Gamma
 		ST7735_NORON, 0, 10,	//Normal display on
 		ST7735_DISPON, 0, 100,            // Set display on
-		ST7735_MADCTL, 1, MADCTL_MX | MADCTL_MV | MADCTL_RGB, 10		//Default to rotation 3
+		ST7735_MADCTL, 1, MADCTL_MX | MADCTL_MY | MADCTL_RGB, 10		//Portrait rotation 0
 	};
 
 	sendCommands(ST7735_cmds, 22);
