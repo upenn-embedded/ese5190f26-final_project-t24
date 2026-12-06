@@ -1,4 +1,5 @@
 {::comment}
+
 # Final Project
 
 **Team Number:**
@@ -172,7 +173,10 @@ To prepare for our final presentation, we will create a case for our hardware an
 The only risk that we have identified is that out power control circuitry gets hot when we charge the battery. We plan to mitigate this risk by adding a heat sink and adding proper ventilation to our hardware case.
 
 {:/comment}
+
 ## Final Report
+
+The goal of this project was to create a smarter grip dynamometer. Grip strength is an important metric for patients recovering from wrist and arm injuries such at tennis elbow and carpal tunnel. The GripGuru combines a grip force sensor with an EMG sensor that tracks muscle activity in the forearm as a patient squeezes. The idea is to track how hard a patient's muscles work to maintain the same grip force over the course of their recovery. This extra data will give an athletic trainer or physical therapist deeper insights into their patient's recovery process and allow them to better guide the patients rehabilitation. 
 
 link to our site: [upenn-embedded.github.io/ese5190f26-final_project-t24](https://upenn-embedded.github.io/ese5190f26-final_project-t24/)
 
@@ -181,6 +185,12 @@ link to our site: [upenn-embedded.github.io/ese5190f26-final_project-t24](https:
 Here is the link to our video: [drive.google.com/file/d/1MDawLlB5-4A26IgADEIBVLmtGKsQzHjB/view?usp=sharing](https://drive.google.com/file/d/1MDawLlB5-4A26IgADEIBVLmtGKsQzHjB/view?usp=sharing)
 
 ### 2. Images
+
+![1796597554901](image/README/1796597554901.png)![1796597562925](image/README/1796597562925.png)![1796597570378](image/README/1796597570378.png)
+
+![1796597523309](image/README/1796597523309.jpg)
+
+![1796597545515](image/README/1796597545515.jpg)
 
 ### 3. Results
 
@@ -445,7 +455,5 @@ The button functionality was demonstrated during system integration and is imple
 ##### Offline Data Analysis
 
 ### 4. Conclusion
-
-
 
 ## References
