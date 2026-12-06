@@ -1,3 +1,9 @@
 theme: jekyll-theme-minimal
 title: "GripGuru Homepage"
 description: "GripGuru final project for UPenn ESE 5190 made by T24: Joseph Busch, Jeshnu Ganesh Raj and Kelu Liu"
+
+markdown: kramdown
+
+kramdown:
+  input: GFM
+  math_engine: mathjax
