@@ -433,7 +433,7 @@ Photo Verification for HRS-07:
 
 ##### HRS-08: Physical User Input
 
-The physical buttons provide on-device target-force adjustment without requiring an external computer or smartphone. We demonstrated their operation during system integration. See [SRS-03](#srs-03-target-force-selection) for the pin configuration and firmware implementation.
+The physical buttons provide on-device target-force adjustment without requiring an external computer or smartphone. We demonstrated their operation during system integration. See [SRS-03](#srs-03-target-force-selection) for the pin configuration and firmware implementation. 
 
 #### 3.3 Additional Implemented Functionality
 
