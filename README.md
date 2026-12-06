@@ -433,7 +433,9 @@ Photo Verification for HRS-07:
 
 ##### HRS-08: Physical User Input
 
-The physical buttons provide on-device target-force adjustment without requiring an external computer or smartphone. We demonstrated their operation during system integration. See [SRS-03](#srs-03-target-force-selection) for the pin configuration and firmware implementation. 
+Two physical push buttons connected to PB4 and PD7 of the ATmega328PB allow the user to increase or decrease the target grip force without requiring an external computer or smartphone. Both buttons use pin-change interrupts to handle user input.
+
+The button functionality was demonstrated during system integration and is implemented in [main.c](main.c).
 
 #### 3.3 Additional Implemented Functionality
 
