@@ -210,17 +210,15 @@ $$
 f = \frac{16000000}{64\times(249+1)} = 1000\text{ Hz}
 $$
 
-Therefore, the nominal EMG sampling interval is 1 ms.
+The nominal sampling interval is 1 ms. The firmware implementation is available in [emg.c](emg.c).
 
-Oscilloscope Verification for SRS-01 (1 ms EMG sampling interval):
+Oscilloscope Verification for SRS-01:
 
 ![EMG sampling interval oscilloscope capture](IMG_8080.jpeg)
 
-Code Verification for SRS-01 (Timer1 and ADC configuration):
+Code Verification for SRS-01:
 
 ![Timer1 and ADC configuration](image/README/1795200407442.png)
-
-The corresponding firmware implementation is available in [emg.c](emg.c).
 
 ##### SRS-02: Force Sensor Communication and Sampling Rate
 
@@ -234,17 +232,15 @@ $$
 f = \frac{1}{0.100} = 10\text{ Hz}
 $$
 
-Oscilloscope Verification for SRS-02 (100 ms force acquisition interval):
+The corresponding firmware is available in [force_sensor.c](force_sensor.c) and [main.c](main.c).
+
+Oscilloscope Verification for SRS-02:
 
 ![Force acquisition interval oscilloscope capture](IMG_8081.jpeg)
 
-Logic Verification for HRS-03 and SRS-02 (I2C address 0x28):
+Logic Verification for SRS-02 and HRS-03 (I2C address 0x28):
 
 ![I2C force sensor communication](image/README/Forcei2cdata.png)
-
-The oscilloscope capture measures the interval between force acquisitions, while the logic analyzer capture shows the I2C transaction.
-
-The corresponding firmware is available in [force_sensor.c](force_sensor.c) and [main.c](main.c).
 
 ##### SRS-03: Target Force Selection
 
@@ -268,7 +264,7 @@ The display update intervals were revised from the original 50 ms specification 
 
 The display update rate is intentionally lower than the EMG acquisition rate because the LCD does not need to display every individual ADC sample.
 
-See the photos under HRS-02 and HRS-04 for LCD operation.
+Photo verification: [HRS-02](#hrs-02-emg-sensor-response) and [HRS-04](#hrs-04-led-feedback).
 
 ##### SRS-05: Data Transmission and Logging
 
@@ -276,15 +272,13 @@ The ATmega328PB communicates with the ESP32 through UART at a nominal baud rate 
 
 Approximately every 100 ms, once an EMG report is available, the microcontroller sends a packet containing a sequence number, timestamp, latest available averaged EMG measurement, grip force, target force, force validity, on-target status, and hold completion status.
 
-The ESP32 supports local data logging and wireless transmission through Blynk.
+The ESP32 supports persistent LittleFS logging, USB serial output, and wireless transmission through Blynk. Local logging follows the nominal 100 ms packet schedule, while Blynk updates are scheduled at 500 ms when connected and new data is available to reduce cloud rate limiting.
 
-The original 100 ms external-logging requirement is addressed by the nominal 100 ms local logging path. Blynk updates are scheduled at 500 ms when connected and new data is available, to reduce the risk of cloud rate limiting. The ESP32 firmware supports persistent LittleFS logging and USB serial output of received packets. The transmission intervals described here are firmware scheduling values.
+The final implementation is available in [main.c](main.c), [telemetry.c](telemetry.c), and [ESP32 firmware](esp32_blynkReader/esp32_blynkReader.ino).
 
 Code Verification for SRS-05 (Sprint Review #2):
 
 ![Initial telemetry timing implementation](image/README/1795200425226.png)
-
-The final implementation is available in [main.c](main.c), [telemetry.c](telemetry.c), and [ESP32 firmware](esp32_blynkReader/esp32_blynkReader.ino).
 
 ##### SRS-06: Signal Processing
 
@@ -298,19 +292,17 @@ $$
 
 The resulting averaged EMG measurement is used for visualization and data transmission.
 
-Code Verification for SRS-06 (EMG averaging):
+The implementation is available in [emg.c](emg.c).
+
+Code Verification for SRS-06:
 
 ![EMG averaging implementation](image/README/1795201567327.png)
 
-The EMG averaging implementation is available in [emg.c](emg.c).
-
 ##### Five-Second Grip Hold (Final Demo Goal)
 
-The system monitors whether the measured grip force remains within ±5 N of the selected target force.
+When successive valid force measurements remain within ±5 N of the selected target force for at least 5000 ms, the firmware displays a target completion message and triggers a second beep.
 
-When successive valid force measurements remain within the inclusive target band for at least 5000 ms, the firmware displays a target completion message and triggers a second beep.
-
-The hold timer resets when force leaves the target range, the target changes, the target is zero, or a force measurement is invalid. If successive valid readings are more than 500 ms apart, the timer restarts. These conditions are implemented in [hold_timer.c](hold_timer.c) and [hold_timer.h](hold_timer.h), with integration in [main.c](main.c). Code inspection confirms the five-second hold logic and its reset conditions.
+The hold timer resets when force leaves the target range, the target changes, the target is zero, or a force measurement is invalid. If successive valid readings are more than 500 ms apart, the timer restarts. These conditions are implemented in [hold_timer.c](hold_timer.c) and [hold_timer.h](hold_timer.h), with integration in [main.c](main.c).
 
 #### 3.2 Hardware Requirements Specification (HRS) Results
 
@@ -327,7 +319,7 @@ The hold timer resets when force leaves the target range, the target changes, th
 
 ##### HRS-01: Force Measurement Range
 
-We tested the FX29 force sensor by applying grip force and observing the reading on the LCD, as shown in Sprint Review #2. The final driver uses a nominal calibration of 1000 counts at 0 lbf and 15000 counts at 100 lbf (approximately 444.82 N). The nominal sensor calibration span and the maximum selectable target of 100 N serve different purposes.
+The final FX29 driver uses a nominal calibration of 1000 counts at 0 lbf and 15000 counts at 100 lbf (approximately 444.82 N). This calibration span is distinct from the maximum selectable target of 100 N.
 
 Photo Verification for HRS-01 (force reading above 100 N):
 
@@ -335,9 +327,7 @@ Photo Verification for HRS-01 (force reading above 100 N):
 
 ##### HRS-02: EMG Sensor Response
 
-The MyoWare 2.0 EMG sensor was tested by comparing forearm muscle activity under open-fist and closed-fist conditions.
-
-The recorded readings were:
+We compared the MyoWare 2.0 EMG readings under two muscle activity conditions:
 
 | Condition | EMG Reading |
 | --- | ---: |
@@ -353,7 +343,7 @@ $$
 
 This corresponds to approximately 665 mV, which is greater than the specified minimum change of 50 mV.
 
-Photo Verification for HRS-02 (164 closed fist vs 28 open fist):
+Photo Verification for HRS-02, SRS-04, and HRS-05:
 
 ![EMG sensor response test](image/README/1795201876924.jpg)
 
@@ -361,11 +351,9 @@ Photo Verification for HRS-02 (164 closed fist vs 28 open fist):
 
 ##### HRS-03: I2C Force Sensor Interface
 
-The FX29 force sensor communicates with the ATmega328PB through a two-wire I2C interface consisting of SDA and SCL.
+The FX29 uses SDA and SCL for I2C communication. The nominal 10 Hz acquisition rate satisfies the HRS-03 sampling requirement.
 
-The final firmware requests a fresh force measurement approximately every 100 ms, corresponding to a nominal sampling rate of 10 samples per second.
-
-See the logic analyzer and oscilloscope captures under SRS-02 for verification of the I2C interface and force acquisition interval.
+Logic and oscilloscope verification: [SRS-02](#srs-02-force-sensor-communication-and-sampling-rate).
 
 ##### HRS-04: LED Feedback
 
@@ -379,15 +367,15 @@ The LEDs provide visual feedback according to the difference between the measure
 | Within ±5 N of the target | On-target LED |
 | More than 5 N above the target | Above-target LED |
 
-Photo Verification for HRS-04 (LED feedback vs force value):
+The implementation is available in [feedback.c](feedback.c).
+
+Photo Verification for HRS-04, SRS-04, and HRS-05:
 
 ![LED feedback test 1](image/README/1795201340152.jpg)
 
 ![LED feedback test 2](image/README/1795201360651.jpg)
 
 ![LED feedback test 3](image/README/1795201380650.jpg)
-
-The corresponding firmware implementation is available in [feedback.c](feedback.c).
 
 ##### Audible Feedback (Proposed Functionality)
 
@@ -403,7 +391,7 @@ $$
 
 The buzzer output pin is toggled during each interrupt, producing a nominal 1 kHz square wave.
 
-Each beep lasts nominally 100 ms (200 interrupts at 2 kHz). These nominal timing values follow from the Timer2 configuration.
+Each beep lasts nominally 100 ms (200 interrupts at 2 kHz).
 
 The implementation is available in [feedback.c](feedback.c).
 
@@ -411,9 +399,9 @@ The implementation is available in [feedback.c](feedback.c).
 
 The system uses an ST7735 LCD with a resolution of 160 × 128 pixels, exceeding the minimum specified resolution of 128 × 64 pixels.
 
-The display communicates with the microcontroller through SPI and provides real-time visualization of grip-force measurements, EMG activity, target force, and hold progress.
+The display communicates with the microcontroller through SPI. Its displayed information and update intervals are described under [SRS-04](#srs-04-lcd-display).
 
-See HRS-02 and HRS-04 for photo verification of the LCD.
+Photo verification: [HRS-02](#hrs-02-emg-sensor-response) and [HRS-04](#hrs-04-led-feedback).
 
 The display configuration is available in [ST7735.h](lib/ST7735.h).
 
@@ -427,9 +415,7 @@ $$
 4.75\text{ V}\leq V_{\mathrm{out}}\leq 5.25\text{ V}
 $$
 
-Battery-powered operation was demonstrated during the MVP demo.
-
-Battery Verification for HRS-06:
+Battery Verification for HRS-06 (MVP Demo):
 
 ![Battery and voltage regulator verification](image/README/1795623130544.png)
 
@@ -437,7 +423,7 @@ Battery Verification for HRS-06:
 
 We 3D printed our grip housing using PLA. During the MVP demo, we reported that the housing withstood repeated squeezes up to 100 N.
 
-Photos of our Grip Housing (HRS-07):
+Photo Verification for HRS-07:
 
 ![Grip assembly prototype](IMG_6840.png)
 
@@ -447,11 +433,7 @@ Photos of our Grip Housing (HRS-07):
 
 ##### HRS-08: Physical User Input
 
-Two physical push buttons allow on-device target-force adjustment without requiring an external computer or smartphone.
-
-The implementation uses the PB4 and PD7 pin-change interrupt inputs of the ATmega328PB.
-
-The corresponding hardware and software functionality was demonstrated during system integration and is implemented in [main.c](main.c).
+The physical buttons provide on-device target-force adjustment without requiring an external computer or smartphone. We demonstrated their operation during system integration. See [SRS-03](#srs-03-target-force-selection) for the pin configuration and firmware implementation.
 
 #### 3.3 Additional Implemented Functionality
 
