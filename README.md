@@ -207,7 +207,7 @@ Timer1 was configured in Clear Timer on Compare Match (CTC) mode with the follow
 The resulting sampling frequency is:
 
 $$
-f = \frac{16{,}000{,}000}{64\times(249+1)} = 1{,}000\,\mathrm{Hz}
+f = \frac{16000000}{64\times(249+1)} = 1000\text{ Hz}
 $$
 
 Therefore, the nominal EMG sampling interval is 1 ms.
@@ -233,7 +233,7 @@ The original requirement specified a 1 ms polling interval. However, the sensor 
 This corresponds to a nominal force sampling frequency of:
 
 $$
-f = \frac{1}{0.100} = 10\,\mathrm{Hz}
+f = \frac{1}{0.100} = 10\text{ Hz}
 $$
 
 I2C communication was verified using a logic analyzer, and the revised force acquisition interval was verified using an oscilloscope.
@@ -246,7 +246,7 @@ I2C communication was verified using a logic analyzer, and the revised force acq
 
 *Figure S4. Logic analyzer capture of communication with the force sensor at I2C address 0x28.*
 
-The logic analyzer capture verifies communication with the force sensor. The oscilloscope measurement is used to evaluate the acquisition interval rather than the duration of an individual I2C transaction.
+The oscilloscope measurement evaluates the acquisition interval rather than the duration of an individual I2C transaction.
 
 The corresponding firmware is available in [force_sensor.c](force_sensor.c) and [main.c](main.c).
 
@@ -254,9 +254,7 @@ The corresponding firmware is available in [force_sensor.c](force_sensor.c) and 
 
 Two physical push buttons connected to PB4 and PD7 allow the user to increase or decrease the selected target force.
 
-Both buttons use pin-change interrupts. The firmware stores target force in tenths of a newton (`MAX_FORCE_TENTHS_N = 1000U`, `FORCE_STEP_TENTHS_N = 100U`). The selectable nonzero targets are 10–100 N in 10 N increments; 0 N indicates that no active target has been selected. The 100 N limit applies to target selection, not to the force sensor measurement range.
-
-The firmware provides ten nonzero target levels, expanding the selection beyond the originally proposed three to five.
+Both buttons use pin-change interrupts. The firmware stores target force in tenths of a newton (`MAX_FORCE_TENTHS_N = 1000U`, `FORCE_STEP_TENTHS_N = 100U`). The selectable nonzero targets are 10–100 N in 10 N increments, expanding the originally proposed three to five levels to ten. A target of 0 N indicates that no active target has been selected. The 100 N limit applies to target selection, not to the force sensor measurement range.
 
 The button interrupt handlers and target-force selection logic are implemented in [main.c](main.c).
 
@@ -282,7 +280,7 @@ The display update rate is intentionally lower than the EMG acquisition rate bec
 
 The ATmega328PB communicates with the ESP32 through UART at a nominal baud rate of 57,600.
 
-Approximately every 100 ms, once an EMG report is available, the microcontroller sends a packet containing a sequence number, timestamp, latest available averaged EMG measurement, grip force, target force, force validity, on-target status, and hold completion status. Each packet pairs the latest available EMG average with the corresponding reported force reading.
+Approximately every 100 ms, once an EMG report is available, the microcontroller sends a packet containing a sequence number, timestamp, latest available averaged EMG measurement, grip force, target force, force validity, on-target status, and hold completion status.
 
 The ESP32 supports local data logging and wireless transmission through Blynk.
 
@@ -301,7 +299,7 @@ EMG measurements are acquired continuously at 1 kHz. Every 50 consecutive ADC sa
 The averaging window is:
 
 $$
-50\,\mathrm{samples}\times\frac{1\,\mathrm{ms}}{\mathrm{sample}} = 50\,\mathrm{ms}
+50\text{ samples}\times\frac{1\text{ ms}}{\mathrm{sample}} = 50\text{ ms}
 $$
 
 The resulting averaged EMG measurement is used for visualization and data transmission.
@@ -312,14 +310,11 @@ The resulting averaged EMG measurement is used for visualization and data transm
 
 The EMG averaging implementation is available in [emg.c](emg.c).
 
-Firmware inspection confirms the implementation of EMG averaging.
-
-
 ##### Original Final Demo Goal: Five-Second Grip Hold
 
 The system monitors whether the measured grip force remains within ±5 N of the selected target force.
 
-When successive valid force measurements remain within the inclusive target band for at least 5000 ms, the firmware displays a target completion message and triggers a second beep. The hold logic evaluates successive valid force samples.
+When successive valid force measurements remain within the inclusive target band for at least 5000 ms, the firmware displays a target completion message and triggers a second beep.
 
 The hold timer resets when force leaves the target range, the target changes, the target is zero, or a force measurement is invalid. If successive valid readings are more than 500 ms apart, the timer restarts. These conditions are implemented in [hold_timer.c](hold_timer.c) and [hold_timer.h](hold_timer.h), with integration in [main.c](main.c). Code inspection confirms the five-second hold logic and its reset conditions.
 
@@ -346,8 +341,6 @@ Sprint Review #2 in the repository README documents a reported measurement excee
 
 *Figure H1. Force sensor measurement exceeding 100 N.*
 
-Figure H1 documents the displayed force reading above 100 N.
-
 ##### HRS-02: EMG Sensor Response
 
 The MyoWare 2.0 EMG sensor was tested by comparing forearm muscle activity under open-fist and closed-fist conditions.
@@ -363,7 +356,7 @@ The recorded readings were:
 Assuming a nominal 5 V reference and unscaled 10-bit ADC readings, the estimated voltage difference is:
 
 $$
-\Delta V = \frac{(164-28)\times 5}{1023}\approx 0.665\,\mathrm{V}
+\Delta V = \frac{(164-28)\times 5}{1023}\approx 0.665\text{ V}
 $$
 
 This corresponds to approximately 665 mV, which is greater than the specified minimum change of 50 mV.
@@ -416,7 +409,6 @@ The corresponding firmware implementation is available in [feedback.c](feedback.
 
 ##### Original Proposed Feedback: Audible Feedback
 
-
 A passive buzzer connected to PD5 provides audible feedback when the user enters the target-force range and when the five-second hold is completed.
 
 Timer2 is configured in CTC mode with a prescaler of 64 and an OCR2A value of 124.
@@ -424,12 +416,12 @@ Timer2 is configured in CTC mode with a prescaler of 64 and an OCR2A value of 12
 The interrupt frequency is:
 
 $$
-f_{\mathrm{interrupt}} = \frac{16{,}000{,}000}{64\times(124+1)} = 2{,}000\,\mathrm{Hz}
+f_{\mathrm{interrupt}} = \frac{16000000}{64\times(124+1)} = 2000\text{ Hz}
 $$
 
 The buzzer output pin is toggled during each interrupt, producing a nominal 1 kHz square wave.
 
-Each beep lasts nominally 100 ms (200 interrupts at 2 kHz). The buzzer is part of the proposed feedback functionality. The nominal frequency and beep duration follow directly from the Timer2 configuration in the firmware.
+Each beep lasts nominally 100 ms (200 interrupts at 2 kHz). These nominal timing values follow from the Timer2 configuration.
 
 The implementation is available in [feedback.c](feedback.c).
 
@@ -450,7 +442,7 @@ The original Google Docs proposal specified a 9 V battery; Sprint Review #2 revi
 The acceptable voltage range specified by the original requirement is:
 
 $$
-4.75\,\mathrm{V}\leq V_{\mathrm{out}}\leq 5.25\,\mathrm{V}
+4.75\text{ V}\leq V_{\mathrm{out}}\leq 5.25\text{ V}
 $$
 
 Battery-powered operation was demonstrated during the MVP demo.
@@ -458,8 +450,6 @@ Battery-powered operation was demonstrated during the MVP demo.
 ![Battery and voltage regulator verification](image/README/1795623130544.png)
 
 *Figure H5. Battery and power supply verification.*
-
-Figure H5 documents the battery and power supply used for MVP operation. The 50–200 mA range defines the power supply design requirement.
 
 ##### HRS-07: Mechanical Grip Assembly
 
@@ -475,18 +465,13 @@ The MVP README reports that the housing withstood repeated grip forces up to 100
 
 *Figure H6. Mechanical design and construction of the grip assembly.*
 
-The MVP results document repeated-load testing up to 100 N, while Figure H6 illustrates the mechanical construction of the grip assembly.
-
 ##### HRS-08: Physical User Input
 
-Two physical push buttons provide an on-device interface for target-force selection.
-
-The buttons allow the user to increase or decrease the target force without requiring an external computer or smartphone.
+Two physical push buttons allow on-device target-force adjustment without requiring an external computer or smartphone.
 
 The implementation uses the PB4 and PD7 pin-change interrupt inputs of the ATmega328PB.
 
 The corresponding hardware and software functionality was demonstrated during system integration and is implemented in [main.c](main.c).
-
 
 #### 3.3 Additional Implemented Functionality
 
