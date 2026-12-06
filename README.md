@@ -214,11 +214,9 @@ Therefore, the nominal EMG sampling interval is 1 ms.
 
 The sampling interval was verified experimentally using an oscilloscope.
 
-![Oscilloscope timing capture 1](IMG_8080.jpeg)
+![EMG sampling interval oscilloscope capture](IMG_8080.jpeg)
 
-![Oscilloscope timing capture 2](IMG_8081.jpeg)
-
-*Figure S1. Oscilloscope timing captures associated with the 1 ms EMG and 100 ms force acquisition verification.*
+*Figure S1. Oscilloscope verification of the 1 ms EMG sampling interval.*
 
 ![Timer1 and ADC configuration](image/README/1795200407442.png)
 
@@ -240,11 +238,13 @@ $$
 
 I2C communication was verified using a logic analyzer, and the revised force acquisition interval was verified using an oscilloscope.
 
+![Force acquisition interval oscilloscope capture](IMG_8081.jpeg)
+
+*Figure S3. Oscilloscope verification of the approximately 100 ms force acquisition interval.*
+
 ![I2C force sensor communication](image/README/Forcei2cdata.png)
 
-*Figure S3. Logic analyzer capture of communication with the force sensor at I2C address 0x28.*
-
-See Figure S1 for the oscilloscope timing captures.
+*Figure S4. Logic analyzer capture of communication with the force sensor at I2C address 0x28.*
 
 The logic analyzer capture verifies communication with the force sensor. The oscilloscope measurement is used to evaluate the acquisition interval rather than the duration of an individual I2C transaction.
 
@@ -276,7 +276,7 @@ The display update rate is intentionally lower than the EMG acquisition rate bec
 
 ![LCD displaying grip-force and EMG information](image/README/1795201876924.jpg)
 
-*Figure S4. LCD operation during EMG testing.*
+*Figure S5. LCD operation during EMG testing.*
 
 ##### SRS-05: Data Transmission and Logging
 
@@ -290,7 +290,7 @@ The original 100 ms external-logging requirement is addressed by the nominal 100
 
 ![Initial telemetry timing implementation](image/README/1795200425226.png)
 
-*Figure S5. Telemetry timing configuration documented during Sprint Review #2.*
+*Figure S6. Telemetry timing configuration documented during Sprint Review #2.*
 
 The final implementation is available in [main.c](main.c), [telemetry.c](telemetry.c), and [ESP32 firmware](esp32_blynkReader/esp32_blynkReader.ino).
 
@@ -308,7 +308,7 @@ The resulting averaged EMG measurement is used for visualization and data transm
 
 ![EMG averaging implementation](image/README/1795201567327.png)
 
-*Figure S6. ADC sample accumulation and averaging implementation.*
+*Figure S7. ADC sample accumulation and averaging implementation.*
 
 The EMG averaging implementation is available in [emg.c](emg.c).
 
@@ -388,7 +388,7 @@ The final firmware requests a fresh force measurement approximately every 100 ms
 
 *Figure H3. Logic analyzer verification of the I2C force sensor interface.*
 
-Additional timing evidence is presented in Figure S1.
+Additional force acquisition timing evidence is presented in Figure S3.
 
 ##### HRS-04: LED Feedback
 
@@ -439,7 +439,7 @@ The system uses an ST7735 LCD with a resolution of 160 × 128 pixels, exceeding 
 
 The display communicates with the microcontroller through SPI and provides real-time visualization of grip-force measurements, EMG activity, target force, and hold progress.
 
-LCD functionality is demonstrated in Figures S4, H2, and H4.
+LCD functionality is demonstrated in Figures S5, H2, and H4.
 
 The display configuration is available in [ST7735.h](lib/ST7735.h).
 
@@ -490,7 +490,7 @@ The corresponding hardware and software functionality was demonstrated during sy
 
 #### 3.3 Additional Implemented Functionality
 
-##### Offline Data Analysis                                                                                                                            |                                                                                                                         |
+##### Offline Data Analysis                                                                        
 
 ### 4. Conclusion
 
