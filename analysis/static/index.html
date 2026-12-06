@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GripGuru Live</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="viz-root">
+  <header class="topbar">
+    <div class="brand">
+      <h1>GripGuru <span>Live</span></h1>
+      <div id="link" class="pill searching" role="status">Searching for GripGuru…</div>
+    </div>
+    <div class="controls">
+      <label>Window
+        <select id="window">
+          <option value="15">15 s</option>
+          <option value="30" selected>30 s</option>
+          <option value="60">60 s</option>
+          <option value="120">2 min</option>
+        </select>
+      </label>
+      <button id="pause" type="button">Pause</button>
+      <button id="clear" type="button" title="Start a fresh view for the next user">Clear</button>
+      <button id="record" type="button" class="record">● Record CSV</button>
+    </div>
+  </header>
+
+  <section class="tiles" aria-label="Current values">
+    <div class="tile"><div class="label">Grip force</div><div class="value"><span id="v-force">–</span><small>N</small></div></div>
+    <div class="tile"><div class="label">Target</div><div class="value"><span id="v-target">–</span><small>N</small></div></div>
+    <div class="tile"><div class="label">EMG</div><div class="value"><span id="v-emg">–</span><small>V</small></div></div>
+    <div class="tile"><div class="label">Force / EMG</div><div class="value"><span id="v-ratio">–</span><small>N/V</small></div></div>
+    <div class="tile hold">
+      <div class="label">Hold on target <span id="v-holds" class="muted"></span></div>
+      <div class="value"><span id="v-hold">–</span><small id="v-hold-unit">s / 5 s</small></div>
+      <div class="bar"><div id="hold-bar"></div></div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <figure class="card">
+      <figcaption>
+        <h2>Grip force vs target</h2>
+        <div class="legend">
+          <span><i class="sw line s-force"></i>Force</span>
+          <span><i class="sw dash s-target"></i>Target</span>
+          <span><i class="sw band"></i>Target ±5 N</span>
+        </div>
+      </figcaption>
+      <div class="plot"><canvas id="c-force"></canvas></div>
+    </figure>
+    <figure class="card">
+      <figcaption>
+        <h2>EMG (MyoWare envelope)</h2>
+        <div class="legend" id="emg-legend"><span id="baseline-legend" hidden><i class="sw dash s-muted"></i>Rest baseline</span></div>
+      </figcaption>
+      <div class="plot"><canvas id="c-emg"></canvas></div>
+    </figure>
+    <figure class="card">
+      <figcaption>
+        <h2>Force / EMG ratio</h2>
+        <div class="legend"><span class="muted" id="ratio-note">Blank while EMG is below threshold or force is invalid</span></div>
+      </figcaption>
+      <div class="plot"><canvas id="c-ratio"></canvas></div>
+    </figure>
+  </section>
+
+  <details class="settings">
+    <summary>Ratio settings</summary>
+    <div class="settings-grid">
+      <label>Minimum EMG for ratio (V)
+        <input id="thr" type="number" min="0" max="5" step="0.01" value="0.10">
+      </label>
+      <label>Smoothing window (s)
+        <input id="smooth" type="number" min="0" max="5" step="0.1" value="1.0">
+      </label>
+      <div class="baseline">
+        <div>Rest baseline: <strong id="baseline-value">none</strong></div>
+        <button id="calibrate" type="button">Set rest baseline (3 s)</button>
+        <button id="baseline-clear" type="button">Remove</button>
+      </div>
+      <p class="muted help">Ratio = smoothed force ÷ (smoothed EMG volts − rest baseline).
+        EMG volts = ADC counts × <span id="vref">5.0</span> V / 1024. To set the baseline, have the user relax
+        their hand completely, then press the button.</p>
+    </div>
+  </details>
+  <div id="tooltip" class="tooltip" hidden></div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

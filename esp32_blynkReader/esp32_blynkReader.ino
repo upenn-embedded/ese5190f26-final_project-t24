@@ -5,6 +5,8 @@
 #include "secrets.h"      // BLYNK_AUTH_TOKEN, WIFI_SSID, WIFI_PASSWORD
 #include <WiFi.h>
 #include <WiFiClient.h>
+#include <WiFiUdp.h>
+#include <ESPmDNS.h>
 #include <BlynkSimpleEsp32.h>
 #include <stdio.h>
 #include <string.h>
@@ -22,6 +24,23 @@
 #define BLYNK_SEND_EVERY_MS 500L
 #define MAX_LINE 96
 #define LOG_PATH "/gripguru_log.txt"
+
+/* LIVE Wi-Fi stream for the laptop dashboard (live/gripguru_live.py).
+ * 1. Every 2 s the ESP32 broadcasts "GG_BEACON,gripguru" to UDP port 4211 so the
+ *    laptop can find it on the hotspot without typing an IP address.
+ * 2. The laptop answers "GG_SUBSCRIBE" to UDP port 4210 and repeats it every 2 s
+ *    as a keep-alive.
+ * 3. Every valid 100-ms GG packet is then sent (unicast UDP, one line per
+ *    datagram) to each subscriber. Nothing is sent when no laptop is listening.
+ * UDP may drop an occasional packet (the dashboard counts them from seq).
+ * The LittleFS log remains the complete record for analysis.
+ */
+#define LIVE_HOSTNAME "gripguru"          // also reachable as gripguru.local
+#define LIVE_ESP_PORT 4210                // ESP32 listens here for GG_SUBSCRIBE
+#define LIVE_LAPTOP_PORT 4211             // laptop listens here for beacon + data
+#define LIVE_BEACON_EVERY_MS 2000UL
+#define LIVE_SUB_TIMEOUT_MS 10000UL       // drop a laptop silent for 10 s
+#define MAX_LIVE_SUBS 3
 
 struct Sample {
   unsigned long seq;
@@ -48,6 +67,101 @@ static File flashLog;
 static char commandBuf[24];
 static size_t commandLen = 0;
 BlynkTimer timer;
+
+struct LiveSub {
+  IPAddress ip;
+  uint16_t port;
+  unsigned long lastSeen;
+  bool active;
+};
+static LiveSub liveSubs[MAX_LIVE_SUBS];
+static WiFiUDP liveUdp;
+static bool liveNetUp = false;     // live stream started for the current Wi-Fi link
+static bool liveUdpReady = false;
+static bool mdnsReady = false;
+static unsigned long lastBeacon = 0;
+
+static void liveStart() {
+  liveNetUp = true;
+  liveUdpReady = liveUdp.begin(LIVE_ESP_PORT);
+  mdnsReady = MDNS.begin(LIVE_HOSTNAME);
+  if (mdnsReady) MDNS.addService("gripguru", "udp", LIVE_ESP_PORT);
+  lastBeacon = millis() - LIVE_BEACON_EVERY_MS;   // beacon right away
+}
+
+static void liveStop() {
+  if (liveUdpReady) liveUdp.stop();
+  if (mdnsReady) MDNS.end();
+  liveNetUp = liveUdpReady = mdnsReady = false;
+  for (int i = 0; i < MAX_LIVE_SUBS; i++) liveSubs[i].active = false;
+}
+
+static void liveAddSubscriber(IPAddress ip, uint16_t port) {
+  int slot = -1;
+  for (int i = 0; i < MAX_LIVE_SUBS && slot < 0; i++)
+    if (liveSubs[i].active && liveSubs[i].ip == ip && liveSubs[i].port == port) slot = i;
+  for (int i = 0; i < MAX_LIVE_SUBS && slot < 0; i++)
+    if (!liveSubs[i].active) slot = i;
+  if (slot < 0) {                       // all full: replace the least recently seen
+    slot = 0;
+    for (int i = 1; i < MAX_LIVE_SUBS; i++)
+      if (liveSubs[i].lastSeen < liveSubs[slot].lastSeen) slot = i;
+  }
+  liveSubs[slot].ip = ip;
+  liveSubs[slot].port = port;
+  liveSubs[slot].lastSeen = millis();
+  liveSubs[slot].active = true;
+}
+
+static void liveRemoveSubscriber(IPAddress ip, uint16_t port) {
+  for (int i = 0; i < MAX_LIVE_SUBS; i++)
+    if (liveSubs[i].active && liveSubs[i].ip == ip && liveSubs[i].port == port)
+      liveSubs[i].active = false;
+}
+
+/* Handle subscribe requests, expire silent laptops, send the discovery beacon. */
+static void livePoll() {
+  if (!liveUdpReady) return;
+  for (int n = 0; n < 4; n++) {          // a few datagrams per loop, never blocks
+    int size = liveUdp.parsePacket();
+    if (size <= 0) break;
+    char buf[32];
+    int len = liveUdp.read(buf, sizeof(buf) - 1);
+    buf[len > 0 ? len : 0] = '\0';
+    IPAddress ip = liveUdp.remoteIP();
+    uint16_t port = liveUdp.remotePort();
+    if (strncmp(buf, "GG_SUBSCRIBE", 12) == 0) {
+      liveAddSubscriber(ip, port);
+      liveUdp.beginPacket(ip, port);
+      liveUdp.print("GG_HELLO\n");
+      liveUdp.endPacket();
+    } else if (strncmp(buf, "GG_UNSUBSCRIBE", 14) == 0) {
+      liveRemoveSubscriber(ip, port);
+    }
+  }
+  unsigned long now = millis();
+  for (int i = 0; i < MAX_LIVE_SUBS; i++)
+    if (liveSubs[i].active && now - liveSubs[i].lastSeen > LIVE_SUB_TIMEOUT_MS)
+      liveSubs[i].active = false;
+  if (now - lastBeacon >= LIVE_BEACON_EVERY_MS) {
+    lastBeacon = now;
+    liveUdp.beginPacket(WiFi.broadcastIP(), LIVE_LAPTOP_PORT);
+    liveUdp.print("GG_BEACON," LIVE_HOSTNAME "\n");
+    liveUdp.endPacket();
+  }
+}
+
+static void liveSend(const char *line) {
+  if (!liveUdpReady) return;
+  size_t len = strlen(line);
+  for (int i = 0; i < MAX_LIVE_SUBS; i++) {
+    if (!liveSubs[i].active) continue;
+    liveUdp.beginPacket(liveSubs[i].ip, liveSubs[i].port);
+    liveUdp.write((const uint8_t *)line, len);
+    liveUdp.write((uint8_t)'\n');
+    liveUdp.endPacket();
+  }
+}
 
 static bool parsePacket(const char *line, Sample &s) {
   unsigned int v = 0, on = 0, done = 0;
@@ -76,6 +190,7 @@ static void handleLine(const char *line) {
   // For human-contact measurements, use a medically/TA-approved isolated
   // system; PC USB logging is ONLY for electrode-disconnected bench tests.
   Serial.println(line);
+  liveSend(line);   // live dashboard over Wi-Fi (no USB cable to the user)
   if (flashReady && !flashFull && flashLog) {
     size_t maxBytes = LittleFS.totalBytes();
     maxBytes = (maxBytes > 8192) ? maxBytes - 8192 : 0;
@@ -186,6 +301,8 @@ void setup() {
   if (!flashReady || !flashLog) Serial.println("GG_ERROR_FLASH_UNAVAILABLE");
 
   WiFi.mode(WIFI_STA);
+  WiFi.setHostname(LIVE_HOSTNAME);
+  WiFi.setSleep(false);   // lower latency / fewer dropped live packets (uses a bit more battery)
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Blynk.config(BLYNK_AUTH_TOKEN);   // unlike Blynk.begin, not a Wi-Fi blocking wait
@@ -201,7 +318,11 @@ void loop() {
     flashLog.flush();
     lastFlashFlush = millis();
   }
-  if (WiFi.status() == WL_CONNECTED) {
+  bool wifiUp = (WiFi.status() == WL_CONNECTED);
+  if (wifiUp && !liveNetUp) liveStart();
+  else if (!wifiUp && liveNetUp) liveStop();
+  livePoll();
+  if (wifiUp) {
     if (Blynk.connected()) {
       Blynk.run();
     } else if (millis() - lastConnectAttempt >= 5000UL) {
