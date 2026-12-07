@@ -453,7 +453,9 @@ The button functionality was demonstrated during system integration and is imple
 #### 3.3 Additional Implemented Functionality
 
 ##### Offline Data Analysis
+We implemented a data storage system on the ESP-32 using LittleFS that allows users to store more data for deeper analysis. 
 
 ### 4. Conclusion
 
-## References
+In this project, we gained experience with the full engineering design process, turning an idea into a list of hardware and software specifications, and that list into a device. The front-end work that we put into planing our system and creating our specifications paid off, as we progressed through this project with relatively few issues. We were able to apply the embedded skills that we learned throughout the semester into one comprehensive project. We're most proud of the positive reactions that we recieved from classmates and members of the Philadelphia hardware community after they demoed our project themselves. Our goal was to create a relatively simple, yet useful tool to help patients recover more quickly, and our base device achieved that. Future work would include further verification and calibration of the EMG and force sensors, and an improved user interface and case. 
+
