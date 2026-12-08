@@ -1,5 +1,3 @@
-{::comment}
-
 # Final Project
 
 **Team Number:**
